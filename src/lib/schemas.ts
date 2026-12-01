@@ -34,6 +34,8 @@ export const codeUpdateSchema = z.object({
   label: z.string().trim().min(1).max(120).optional().default("Manual checkpoint"),
 });
 
+const nvidiaModelSchema = z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9._/-]+$/);
+
 const chatTurnSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string().trim().min(1).max(8000),
@@ -47,16 +49,21 @@ export const attachmentReferenceSchema = z.object({
 export const generateSchema = z.object({
   instruction: z.string().trim().min(1).max(8000),
   provider: z.enum(["openai", "anthropic", "ollama", "nvidia"]).optional(),
+  model: nvidiaModelSchema.optional(),
+  visionModel: nvidiaModelSchema.optional(),
   currentCode: z.string().max(500_000).optional(),
   history: z.array(chatTurnSchema).max(20).optional().default([]),
   attachments: z.array(attachmentReferenceSchema).max(10).optional().default([]),
 });
 
 export const aiChatSchema = z.object({
+  model: nvidiaModelSchema.optional(),
+  visionModel: nvidiaModelSchema.optional(),
   messages: z.array(chatTurnSchema).min(1).max(20),
   attachments: z.array(attachmentReferenceSchema).max(10).optional().default([]),
 });
 
 export const imageGenerationSchema = z.object({
+  model: nvidiaModelSchema.optional(),
   prompt: z.string().trim().min(1).max(10_000),
 });

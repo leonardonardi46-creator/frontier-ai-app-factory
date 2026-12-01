@@ -9,6 +9,8 @@ export interface GenerateInput {
   history?: Array<{ role: "user" | "assistant"; content: string }>;
   attachmentContext?: string;
   images?: Array<{ mimeType: string; base64: string }>;
+  model?: string;
+  visionModel?: string;
 }
 
 export interface AIProvider {
@@ -147,32 +149,32 @@ export class NvidiaProvider implements AIProvider {
     const content = await requestNvidia(
       [{ role: "user", content: userContent }],
       input.images?.length
-        ? process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
-        : process.env.NVIDIA_MODEL || "google/gemma-4-31b-it",
+        ? input.visionModel || process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
+        : input.model || process.env.NVIDIA_MODEL || "google/gemma-4-31b-it",
       8192,
       0.3,
     );
     return cleanGeneratedCode(content);
   }
 
-  async chat(messages: NvidiaMessage[]) {
+  async chat(messages: NvidiaMessage[], model?: string, visionModel?: string) {
     const hasImage = messages.some((message) => Array.isArray(message.content)
       && message.content.some((part) => part.type === "image_url"));
     return requestNvidia(
       messages,
       hasImage
-        ? process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
-        : process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "google/gemma-4-31b-it",
+        ? visionModel || process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
+        : model || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "google/gemma-4-31b-it",
       4096,
       0.5,
     );
   }
 
-  async generateImage(prompt: string) {
+  async generateImage(prompt: string, model?: string) {
     const key = process.env.NVIDIA_API_KEY;
     if (!key) throw new AIProviderError("NVIDIA_API_KEY is not configured", 503);
-    const model = process.env.NVIDIA_IMAGE_MODEL || "stabilityai/stable-diffusion-3-medium";
-    const response = await fetch(`https://ai.api.nvidia.com/v1/genai/${model}`, {
+    const imageModel = model || process.env.NVIDIA_IMAGE_MODEL || "stabilityai/stable-diffusion-3-medium";
+    const response = await fetch(`https://ai.api.nvidia.com/v1/genai/${imageModel}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${key}`,

@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!process.env.NVIDIA_API_KEY) {
       return NextResponse.json({ error: "NVIDIA_API_KEY is not configured" }, { status: 503 });
     }
-    const image = await new NvidiaProvider().generateImage(input.prompt);
+    const image = await new NvidiaProvider().generateImage(input.prompt, input.model);
     return NextResponse.json({ image });
   } catch (error) {
     if (error instanceof AIProviderError) {

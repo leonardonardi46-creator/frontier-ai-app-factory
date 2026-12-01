@@ -59,6 +59,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       history: input.history,
       attachmentContext: attachments.context,
       images: attachments.images,
+      model: input.model,
+      visionModel: input.visionModel,
     };
     const provider = createAIProvider(providerName);
     let code = await provider.generate(generationInput);
