@@ -36,13 +36,9 @@ export async function PUT(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  try {
-    const preferences = preferencesSchema.parse(await readJson(request));
-    const uniquePinned = [...new Set(preferences.pinnedModels)];
-    const saved = { ...preferences, pinnedModels: uniquePinned };
-    await db.user.update({ where: { id: user.id }, data: { aiPreferences: saved } });
-    return NextResponse.json({ preferences: saved });
-  } catch {
-    return NextResponse.json({ error: "Preferenze AI non valide" }, { status: 400 });
-  }
+  const parsed = preferencesSchema.safeParse(await readJson(request));
+  if (!parsed.success) return NextResponse.json({ error: "Preferenze AI non valide" }, { status: 400 });
+  const saved = { ...parsed.data, pinnedModels: [...new Set(parsed.data.pinnedModels)] };
+  await db.user.update({ where: { id: user.id }, data: { aiPreferences: saved } });
+  return NextResponse.json({ preferences: saved });
 }
