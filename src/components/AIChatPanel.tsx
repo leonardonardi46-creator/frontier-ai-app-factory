@@ -86,6 +86,7 @@ export function AIChatPanel({
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [testStatus, setTestStatus] = useState("");
   const [selectedModels, setSelectedModels] = useState({ build: "", chat: "", vision: "", image: "" });
+  const [pinnedModels, setPinnedModels] = useState<string[]>([]);
 
   const refreshModels = useCallback(async () => {
     setCatalogLoading(true);
@@ -106,31 +107,30 @@ export function AIChatPanel({
     fetch("/api/ai/preferences")
       .then(async (response) => {
         if (!response.ok) throw new Error("Preferenze AI non disponibili");
-        return response.json() as Promise<{ preferences: { models: typeof selectedModels } }>;
+        return response.json() as Promise<{ preferences: { models: typeof selectedModels; pinnedModels: string[] } }>;
       })
       .then(({ preferences }) => {
-        if (active) setSelectedModels(preferences.models);
+        if (active) {
+          setSelectedModels(preferences.models);
+          setPinnedModels(preferences.pinnedModels);
+        }
       })
       .catch(() => undefined);
     return () => { active = false; };
   }, [refreshModels]);
 
   function updateModel(task: keyof typeof selectedModels, value: string) {
-    setSelectedModels((current) => {
-      const next = { ...current, [task]: value };
-      void fetch("/api/ai/preferences")
-        .then((response) => response.json() as Promise<{ preferences: { pinnedModels: string[] } }>)
-        .then(({ preferences }) => fetch("/api/ai/preferences", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            models: next,
-            pinnedModels: [...new Set([...preferences.pinnedModels, ...(value ? [value] : [])])],
-          }),
-        }))
-        .catch(() => setCatalogError("Non è stato possibile salvare la preferenza. Apri Impostazioni AI e riprova."));
-      return next;
-    });
+    const next = { ...selectedModels, [task]: value };
+    const nextPinned = value ? [...new Set([...pinnedModels, value])] : pinnedModels;
+    setSelectedModels(next);
+    setPinnedModels(nextPinned);
+    void fetch("/api/ai/preferences", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ models: next, pinnedModels: nextPinned }),
+    }).then((response) => {
+      if (!response.ok) throw new Error("Preferenza non salvata");
+    }).catch(() => setCatalogError("Non è stato possibile salvare la preferenza. Apri Impostazioni AI e riprova."));
   }
 
   async function testNvidia() {
