@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { uploadPresigned } from "@vercel/blob/client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Bot,
   ImagePlus,
@@ -87,7 +87,7 @@ export function AIChatPanel({
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [selectedModels, setSelectedModels] = useState({ build: "", chat: "", vision: "", image: "" });
 
-  async function refreshModels() {
+  const refreshModels = useCallback(async () => {
     setCatalogLoading(true);
     setCatalogError("");
     try {
@@ -98,10 +98,9 @@ export function AIChatPanel({
     } finally {
       setCatalogLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    let active = true;
     try {
       const saved = window.localStorage.getItem("frontier.ai.models.v1");
       if (saved) {
@@ -111,8 +110,7 @@ export function AIChatPanel({
     } catch { /* Ignore malformed local preferences. */ }
     setPreferencesReady(true);
     void refreshModels();
-    return () => { active = false; };
-  }, []);
+  }, [refreshModels]);
 
   useEffect(() => {
     if (preferencesReady) window.localStorage.setItem("frontier.ai.models.v1", JSON.stringify(selectedModels));
