@@ -22,7 +22,9 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!process.env.NVIDIA_API_KEY) {
       return NextResponse.json({ error: "NVIDIA_API_KEY is not configured" }, { status: 503 });
     }
-    const image = await new NvidiaProvider().generateImage(input.prompt, input.model);
+    const userSettings = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
+    const savedModels = (userSettings?.aiPreferences as { models?: { image?: string } } | null)?.models;
+    const image = await new NvidiaProvider().generateImage(input.prompt, input.model || savedModels?.image);
     return NextResponse.json({ image });
   } catch (error) {
     if (error instanceof AIProviderError) {
