@@ -51,10 +51,8 @@ export default function AISettings() {
     return () => { active = false; };
   }, []);
 
-  const available = useMemo(() => {
-    const combined = [...models.map((m) => m.id), ...preferences.pinnedModels];
-    return [...new Set(combined)].sort();
-  }, [models, preferences.pinnedModels]);
+  const available = useMemo(() => [...new Set([...preferences.pinnedModels, ...Object.values(preferences.models).filter(Boolean)])].sort(), [preferences]);
+  const catalogIds = useMemo(() => [...new Set([...models.map((m) => m.id), ...preferences.pinnedModels])].sort(), [models, preferences.pinnedModels]);
 
   async function save(next: Preferences) {
     setSaving(true);
@@ -112,7 +110,7 @@ export default function AISettings() {
             <h3 className="text-xs font-semibold">I tuoi modelli disponibili</h3>
             <p className="mt-1 text-xs text-[#89958d]">Seleziona i modelli che vuoi tenere nella tua lista personale.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {available.map((id) => <label key={id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[#e8ede8] p-2.5 text-xs"><input type="checkbox" checked={preferences.pinnedModels.includes(id)} onChange={() => togglePinned(id)} /><span className="min-w-0 break-all">{id}</span></label>)}
+              {catalogIds.map((id) => <label key={id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[#e8ede8] p-2.5 text-xs"><input type="checkbox" checked={preferences.pinnedModels.includes(id)} onChange={() => togglePinned(id)} /><span className="min-w-0 break-all">{id}</span></label>)}
             </div>
             {!available.length && <p className="mt-3 text-xs text-[#89958d]">Nessun modello ancora aggiunto. Aggiorna il catalogo o inserisci un ID.</p>}
           </div>
@@ -123,7 +121,7 @@ export default function AISettings() {
           <p className="mt-1 text-xs text-[#89958d]">Le scelte qui rimangono fisse finché non le cambi da queste impostazioni.</p>
           <div className="mt-4 grid gap-4">
             {tasks.map(([key, title, description]) => <label key={key} className="block text-xs font-medium">{title}<span className="mt-1 block font-normal text-[#89958d]">{description}</span>
-              <select value={preferences.models[key]} onChange={(e) => setPreferences((current) => ({ ...current, models: { ...current.models, [key]: e.target.value } }))} className="mt-2 h-10 w-full rounded-lg border border-[#dce5dc] bg-white px-3 text-xs">
+              <select value={preferences.models[key]} onChange={(e) => setPreferences((current) => ({ ...current, models: { ...current.models, [key]: e.target.value }, pinnedModels: e.target.value ? [...new Set([...current.pinnedModels, e.target.value])] : current.pinnedModels }))} className="mt-2 h-10 w-full rounded-lg border border-[#dce5dc] bg-white px-3 text-xs">
                 <option value="">Predefinito NVIDIA (server)</option>
                 {available.map((id) => <option key={id} value={id}>{id}</option>)}
               </select>
