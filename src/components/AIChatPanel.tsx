@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { uploadPresigned } from "@vercel/blob/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bot,
   ImagePlus,
@@ -80,6 +80,49 @@ export function AIChatPanel({
   const [uploading, setUploading] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState("");
+  const [models, setModels] = useState<string[]>([]);
+  const [catalogError, setCatalogError] = useState("");
+  const [testStatus, setTestStatus] = useState("");
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const [selectedModels, setSelectedModels] = useState({ build: "", chat: "", vision: "", image: "" });
+
+  useEffect(() => {
+    let active = true;
+    try {
+      const saved = window.localStorage.getItem("frontier.ai.models.v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<typeof selectedModels>;
+        setSelectedModels((current) => ({ ...current, ...Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === "string")) }));
+      }
+    } catch { /* Ignore malformed local preferences. */ }
+    setPreferencesReady(true);
+    requestJson<{ models?: Array<{ id: string }> }>("/api/ai/models")
+      .then((result) => { if (active) setModels((result.models ?? []).map((item) => item.id)); })
+      .catch((reason) => { if (active) setCatalogError(reason instanceof Error ? reason.message : "Catalogo NVIDIA non disponibile"); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (preferencesReady) window.localStorage.setItem("frontier.ai.models.v1", JSON.stringify(selectedModels));
+  }, [preferencesReady, selectedModels]);
+
+  function updateModel(task: keyof typeof selectedModels, value: string) {
+    setSelectedModels((current) => ({ ...current, [task]: value }));
+  }
+
+  async function testNvidia() {
+    setTestStatus("Verifica in corso…");
+    try {
+      const result = await requestJson<{ message: string }>("/api/ai/test", {
+        method: "POST",
+        body: JSON.stringify({ model: selectedModels.chat || undefined }),
+      });
+      setTestStatus(result.message || "Connessione NVIDIA verificata");
+    } catch (reason) {
+      setTestStatus(reason instanceof Error ? reason.message : "Test NVIDIA non riuscito");
+    }
+  }
+
   const nvidiaConfigured = providers.find((item) => item.id === "nvidia")?.configured ?? false;
   const configuredProvider = providers.find((item) => item.id === provider)?.configured ?? false;
   const messages = mode === "build" ? buildMessages : chatMessages;
@@ -171,6 +214,8 @@ export function AIChatPanel({
           body: JSON.stringify({
             instruction: content,
             provider,
+            model: selectedModels.build || undefined,
+            visionModel: selectedModels.vision || undefined,
             currentCode,
             history: previousMessages
               .filter((message) => message.id !== "build-welcome")
@@ -194,6 +239,8 @@ export function AIChatPanel({
           method: "POST",
           body: JSON.stringify({
             messages: history,
+            model: selectedModels.chat || undefined,
+            visionModel: selectedModels.vision || undefined,
             attachments: files.map(({ pathname, name }) => ({ pathname, name })),
           }),
         });
@@ -228,7 +275,7 @@ export function AIChatPanel({
     try {
       const result = await requestJson<{ image: string }>(`/api/projects/${projectId}/ai/image`, {
         method: "POST",
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ prompt, model: selectedModels.image || undefined }),
       });
       updateMessages(target, (previous) => [...previous, {
         id: crypto.randomUUID(),
@@ -258,6 +305,31 @@ export function AIChatPanel({
             <option value="anthropic">Anthropic</option>
           </select>}
         </div>
+
+        <details className="relative">
+          <summary className="cursor-pointer list-none rounded-lg border border-[#dce5dc] bg-white px-2.5 py-1.5 text-[10px] font-medium text-[#52685a]">AI e modelli</summary>
+          <div className="absolute right-0 top-9 z-40 w-[min(88vw,340px)] rounded-xl border border-[#dce5dc] bg-white p-3 shadow-xl">
+            <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-[#34463c]">Modelli NVIDIA NIM</p><button type="button" onClick={() => void testNvidia()} className="rounded-md bg-[#e8efe9] px-2 py-1 text-[10px] font-medium text-[#315844]">Test connessione</button></div>
+            <p className="mb-3 text-[10px] leading-4 text-[#89938e]">Catalogo aggiornato dal server NVIDIA. La selezione è salvata su questo dispositivo; le capacità specifiche vanno verificate con NVIDIA prima dell'uso.</p>
+            {catalogError && <p role="alert" className="mb-2 text-[10px] text-red-600">{catalogError}</p>}
+            {models.length === 0 && !catalogError && <p className="mb-2 text-[10px] text-[#89938e]">Caricamento catalogo…</p>}
+            {([
+              ["build", "Generazione / codice"],
+              ["chat", "Chat"],
+              ["vision", "Visione / immagini in input"],
+            ] as const).map(([task, label]) => <label key={task} className="mb-2 block text-[10px] font-medium text-[#53645a]">{label}
+              <select value={selectedModels[task]} onChange={(event) => updateModel(task, event.target.value)} className="mt-1 h-8 w-full rounded-md border border-[#dce5dc] bg-white px-2 text-[10px]">
+                <option value="">Predefinito server</option>
+                {models.map((model) => <option key={model} value={model}>{model}</option>)}
+              </select>
+            </label>)}
+            <label className="mb-2 block text-[10px] font-medium text-[#53645a]">Generazione immagini (ID endpoint)
+              <input value={selectedModels.image} onChange={(event) => updateModel("image", event.target.value)} placeholder="stabilityai/stable-diffusion-3-medium" className="mt-1 h-8 w-full rounded-md border border-[#dce5dc] px-2 text-[10px]" />
+            </label>
+            {testStatus && <p role="status" className="mt-2 text-[10px] text-[#52685a]">{testStatus}</p>}
+            <p className="mt-2 text-[9px] leading-4 text-[#929d95]">La chiave API resta sul server. Modelli non compatibili con una funzione possono restituire un errore NVIDIA.</p>
+          </div>
+        </details>
         <button type="button" onClick={onClose} aria-label="Chiudi chat AI" className="rounded p-1 text-[#88938c] hover:bg-white"><X size={15} /></button>
       </header>
 
