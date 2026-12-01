@@ -84,7 +84,6 @@ export function AIChatPanel({
   const [catalogError, setCatalogError] = useState("");
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [testStatus, setTestStatus] = useState("");
-  const [preferencesReady, setPreferencesReady] = useState(false);
   const [selectedModels, setSelectedModels] = useState({ build: "", chat: "", vision: "", image: "" });
 
   const refreshModels = useCallback(async () => {
@@ -101,20 +100,8 @@ export function AIChatPanel({
   }, []);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("frontier.ai.models.v1");
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<typeof selectedModels>;
-        setSelectedModels((current) => ({ ...current, ...Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === "string")) }));
-      }
-    } catch { /* Ignore malformed local preferences. */ }
-    setPreferencesReady(true);
     void refreshModels();
   }, [refreshModels]);
-
-  useEffect(() => {
-    if (preferencesReady) window.localStorage.setItem("frontier.ai.models.v1", JSON.stringify(selectedModels));
-  }, [preferencesReady, selectedModels]);
 
   function updateModel(task: keyof typeof selectedModels, value: string) {
     setSelectedModels((current) => ({ ...current, [task]: value }));
@@ -320,7 +307,7 @@ export function AIChatPanel({
           <summary className="cursor-pointer list-none rounded-lg border border-[#dce5dc] bg-white px-2.5 py-1.5 text-[10px] font-medium text-[#52685a]">AI e modelli</summary>
           <div className="absolute right-0 top-9 z-40 w-[min(88vw,340px)] rounded-xl border border-[#dce5dc] bg-white p-3 shadow-xl">
             <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-[#34463c]">Modelli NVIDIA NIM</p><div className="flex gap-1"><button type="button" disabled={catalogLoading} onClick={() => void refreshModels()} className="rounded-md border border-[#dce5dc] px-2 py-1 text-[10px] font-medium text-[#52685a] disabled:opacity-50">{catalogLoading ? "Aggiorno…" : "Aggiorna"}</button><button type="button" onClick={() => void testNvidia()} className="rounded-md bg-[#e8efe9] px-2 py-1 text-[10px] font-medium text-[#315844]">Test</button></div></div>
-            <p className="mb-3 text-[10px] leading-4 text-[#89938e]">Catalogo aggiornato dal server NVIDIA. La selezione è salvata su questo dispositivo; le capacità specifiche vanno verificate con NVIDIA prima dell'uso.</p>
+            <p className="mb-3 text-[10px] leading-4 text-[#89938e]">Catalogo aggiornato dal server NVIDIA. La selezione resta attiva durante questa sessione; le capacità specifiche vanno verificate con NVIDIA prima dell&apos;uso.</p>
             {catalogError && <p role="alert" className="mb-2 text-[10px] text-red-600">{catalogError}</p>}
             {models.length === 0 && !catalogError && <p className="mb-2 text-[10px] text-[#89938e]">Caricamento catalogo…</p>}
             {([
