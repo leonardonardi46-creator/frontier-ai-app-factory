@@ -45,6 +45,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       );
     }
 
+    const userSettings = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
+    const savedModels = (userSettings?.aiPreferences as { models?: { build?: string; vision?: string } } | null)?.models;
     const attachments = await loadAttachments(projectId, input.attachments);
     if (attachments.images.length && providerName !== "nvidia") {
       return NextResponse.json(
@@ -59,8 +61,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       history: input.history,
       attachmentContext: attachments.context,
       images: attachments.images,
-      model: input.model,
-      visionModel: input.visionModel,
+      model: input.model || savedModels?.build || undefined,
+      visionModel: input.visionModel || savedModels?.vision || undefined,
     };
     const provider = createAIProvider(providerName);
     let code = await provider.generate(generationInput);

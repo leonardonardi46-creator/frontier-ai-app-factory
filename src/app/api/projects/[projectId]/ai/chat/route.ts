@@ -27,6 +27,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "The latest chat message must be from the user" }, { status: 400 });
     }
 
+    const userSettings = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
+    const savedModels = (userSettings?.aiPreferences as { models?: { chat?: string; vision?: string } } | null)?.models;
     const attachments = await loadAttachments(projectId, input.attachments);
     const messages: NvidiaMessage[] = [
       {
@@ -51,7 +53,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         ],
       },
     ];
-    const message = await new NvidiaProvider().chat(messages, input.model, input.visionModel);
+    const message = await new NvidiaProvider().chat(messages, input.model || savedModels?.chat, input.visionModel || savedModels?.vision);
     return NextResponse.json({ message });
   } catch (error) {
     if (error instanceof AIProviderError) {
