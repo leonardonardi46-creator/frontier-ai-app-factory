@@ -76,10 +76,14 @@ export default function AISettings() {
   }
 
   function togglePinned(id: string) {
-    const pinnedModels = preferences.pinnedModels.includes(id)
+    const removing = preferences.pinnedModels.includes(id);
+    const pinnedModels = removing
       ? preferences.pinnedModels.filter((item) => item !== id)
       : [...preferences.pinnedModels, id];
-    setPreferences((current) => ({ ...current, pinnedModels }));
+    const models = removing
+      ? Object.fromEntries(Object.entries(preferences.models).map(([task, model]) => [task, model === id ? "" : model])) as Preferences["models"]
+      : preferences.models;
+    setPreferences((current) => ({ ...current, models, pinnedModels }));
   }
 
   if (loading) return <main className="min-h-screen bg-[#f6f7f5] p-6 text-sm text-[#66736a]">Caricamento impostazioni AI…</main>;
