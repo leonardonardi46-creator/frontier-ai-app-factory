@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { uploadPresigned } from "@vercel/blob/client";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -101,10 +102,35 @@ export function AIChatPanel({
 
   useEffect(() => {
     void Promise.resolve().then(refreshModels);
+    let active = true;
+    fetch("/api/ai/preferences")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Preferenze AI non disponibili");
+        return response.json() as Promise<{ preferences: { models: typeof selectedModels } }>;
+      })
+      .then(({ preferences }) => {
+        if (active) setSelectedModels(preferences.models);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
   }, [refreshModels]);
 
   function updateModel(task: keyof typeof selectedModels, value: string) {
-    setSelectedModels((current) => ({ ...current, [task]: value }));
+    setSelectedModels((current) => {
+      const next = { ...current, [task]: value };
+      void fetch("/api/ai/preferences")
+        .then((response) => response.json() as Promise<{ preferences: { pinnedModels: string[] } }>)
+        .then(({ preferences }) => fetch("/api/ai/preferences", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            models: next,
+            pinnedModels: [...new Set([...preferences.pinnedModels, ...(value ? [value] : [])])],
+          }),
+        }))
+        .catch(() => setCatalogError("Non è stato possibile salvare la preferenza. Apri Impostazioni AI e riprova."));
+      return next;
+    });
   }
 
   async function testNvidia() {
@@ -307,7 +333,7 @@ export function AIChatPanel({
           <summary className="cursor-pointer list-none rounded-lg border border-[#dce5dc] bg-white px-2.5 py-1.5 text-[10px] font-medium text-[#52685a]">AI e modelli</summary>
           <div className="absolute right-0 top-9 z-40 w-[min(88vw,340px)] rounded-xl border border-[#dce5dc] bg-white p-3 shadow-xl">
             <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-[#34463c]">Modelli NVIDIA NIM</p><div className="flex gap-1"><button type="button" disabled={catalogLoading} onClick={() => void refreshModels()} className="rounded-md border border-[#dce5dc] px-2 py-1 text-[10px] font-medium text-[#52685a] disabled:opacity-50">{catalogLoading ? "Aggiorno…" : "Aggiorna"}</button><button type="button" onClick={() => void testNvidia()} className="rounded-md bg-[#e8efe9] px-2 py-1 text-[10px] font-medium text-[#315844]">Test</button></div></div>
-            <p className="mb-3 text-[10px] leading-4 text-[#89938e]">Catalogo aggiornato dal server NVIDIA. La selezione resta attiva durante questa sessione; le capacità specifiche vanno verificate con NVIDIA prima dell&apos;uso.</p>
+            <p className="mb-3 text-[10px] leading-4 text-[#89938e]">Le selezioni vengono salvate nel tuo account. Per gestire la lista personale e i modelli predefiniti usa le impostazioni permanenti.</p><Link href="/settings/ai" className="mb-3 inline-block text-[10px] font-semibold text-[#315844] underline">Apri Impostazioni app → AI e modelli</Link>
             {catalogError && <p role="alert" className="mb-2 text-[10px] text-red-600">{catalogError}</p>}
             {models.length === 0 && !catalogError && <p className="mb-2 text-[10px] text-[#89938e]">Caricamento catalogo…</p>}
             {([
