@@ -17,6 +17,73 @@ afterEach(() => {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
   }
+
+  it("uses a selected app-builder model instead of the server default", async () => {
+    process.env.NVIDIA_API_KEY = "test-key";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: "export default function App() { return <main />; }" } }] })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new NvidiaProvider().generate({
+      instruction: "Create an app",
+      currentCode: "",
+      requirements: [],
+      model: "nvidia/test-builder",
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+      expect.objectContaining({ body: expect.stringContaining('"model":"nvidia/test-builder"') }),
+    );
+  });
+
+  it("uses a selected chat model for text-only conversations", async () => {
+    process.env.NVIDIA_API_KEY = "test-key";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: "Hello" } }] })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new NvidiaProvider().chat([{ role: "user", content: "Hello" }], "nvidia/test-chat");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+      expect.objectContaining({ body: expect.stringContaining('"model":"nvidia/test-chat"') }),
+    );
+  });
+
+  it("uses a selected vision model for messages containing images", async () => {
+    process.env.NVIDIA_API_KEY = "test-key";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: "An image" } }] })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new NvidiaProvider().chat([{
+      role: "user",
+      content: [{ type: "image_url", image_url: { url: "data:image/png;base64,dGVzdA==" } }],
+    }], "nvidia/text-model", "nvidia/test-vision");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+      expect.objectContaining({ body: expect.stringContaining('"model":"nvidia/test-vision"') }),
+    );
+  });
+
+  it("uses a selected image generation model", async () => {
+    process.env.NVIDIA_API_KEY = "test-key";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ image: "aW1hZ2U=" })));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new NvidiaProvider().generateImage("A landscape", "nvidia/test-image");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://ai.api.nvidia.com/v1/genai/nvidia/test-image",
+      expect.any(Object),
+    );
+  });
+
 });
 
 describe("NVIDIA provider", () => {
