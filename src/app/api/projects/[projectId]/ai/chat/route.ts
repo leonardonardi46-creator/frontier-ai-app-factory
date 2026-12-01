@@ -51,7 +51,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         ],
       },
     ];
-    const message = await new NvidiaProvider().chat(messages);
+    const message = await new NvidiaProvider().chat(messages, input.model, input.visionModel);
     return NextResponse.json({ message });
   } catch (error) {
     if (error instanceof AIProviderError) {
