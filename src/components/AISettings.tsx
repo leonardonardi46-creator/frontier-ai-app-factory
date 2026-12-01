@@ -112,7 +112,7 @@ export default function AISettings() {
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {catalogIds.map((id) => <label key={id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[#e8ede8] p-2.5 text-xs"><input type="checkbox" checked={preferences.pinnedModels.includes(id)} onChange={() => togglePinned(id)} /><span className="min-w-0 break-all">{id}</span></label>)}
             </div>
-            {!available.length && <p className="mt-3 text-xs text-[#89958d]">Nessun modello ancora aggiunto. Aggiorna il catalogo o inserisci un ID.</p>}
+            {!catalogIds.length && <p className="mt-3 text-xs text-[#89958d]">Nessun modello ancora aggiunto. Aggiorna il catalogo o inserisci un ID.</p>}
           </div>
         </section>
 
