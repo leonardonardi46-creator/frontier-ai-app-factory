@@ -100,7 +100,7 @@ export function AIChatPanel({
   }, []);
 
   useEffect(() => {
-    void refreshModels();
+    void Promise.resolve().then(refreshModels);
   }, [refreshModels]);
 
   function updateModel(task: keyof typeof selectedModels, value: string) {
