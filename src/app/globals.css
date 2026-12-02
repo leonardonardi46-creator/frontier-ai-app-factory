@@ -478,3 +478,17 @@ h2, h3, .frontier-metal-heading {
 @media(prefers-reduced-motion:reduce) {
   .frontier-monogram-wrap::before { animation: none; }
 }
+
+
+/* Auth heading: keep the metallic finish, remove the surrounding cyan glow. */
+.frontier-auth-screen .frontier-auth-panel h2 {
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+/* Give the I/E pair enough optical separation in the compact wordmark. */
+.frontier-brand {
+  letter-spacing: -.005em !important;
+  font-kerning: none;
+  font-feature-settings: "kern" 0, "liga" 0;
+}
