@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-const vertexShader = "#version 300 es\nin vec3 aPosition; in vec3 aColor; in vec3 aPivot; in float aAnimated; uniform mat4 uProjection; uniform mat4 uView; out vec3 vColor; out float vDepth;\nvoid main(){ vec3 p=aPosition; vec4 v=uView*vec4(p,1.); gl_Position=uProjection*v; vDepth=clamp((-v.z-7.)/34.,0.,1.); vColor=aColor; }";
+const vertexShader = "#version 300 es\nin vec3 aPosition; in vec3 aColor; uniform mat4 uProjection; uniform mat4 uView; out vec3 vColor; out float vDepth;\nvoid main(){ vec3 p=aPosition; vec4 v=uView*vec4(p,1.); gl_Position=uProjection*v; vDepth=clamp((-v.z-7.)/34.,0.,1.); vColor=aColor; }";
 const fragmentShader = "#version 300 es\nprecision highp float; in vec3 vColor; in float vDepth; out vec4 outColor; void main(){ float fog=smoothstep(.08,.95,vDepth); vec3 c=mix(vColor,vec3(.018,.028,.045),fog*.58); outColor=vec4(c,1.); }";
 
 function projection(fov:number,aspect:number,near:number,far:number){
@@ -75,7 +75,7 @@ export default function Frontier3DScene(){
   gl.useProgram(program);
   const data=sceneData(),buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
   const stride=40;
-  const attrs=[["aPosition",3,0],["aColor",3,12],["aPivot",3,24],["aAnimated",1,36]] as const;
+  const attrs=[["aPosition",3,0],["aColor",3,12]] as const;
   attrs.forEach(([name,size,offset])=>{const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,offset);});
   const proj=gl.getUniformLocation(program,"uProjection"),vm=gl.getUniformLocation(program,"uView");
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
