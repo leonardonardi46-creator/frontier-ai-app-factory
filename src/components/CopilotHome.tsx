@@ -36,7 +36,7 @@ export default function CopilotHome() {
     setBusy(true);
     setError("");
     try {
-      const projectName = name.trim() || brief.split(/[.!?\\n]/)[0].slice(0, 72) || "Nuova app";
+      const projectName = name.trim() || brief.split(/[.!?\n]/)[0].slice(0, 72) || "Nuova app";
       const id = await createProject(projectName, brief);
       router.push(`/projects/${id}?ai=build&prompt=${encodeURIComponent(brief)}`);
     } catch (reason) {
