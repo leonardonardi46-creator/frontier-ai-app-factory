@@ -76,7 +76,7 @@ export default function StandaloneCopilot() {
   }
   async function persistThread(thread: Thread) {
     const response = await fetch("/api/ai/conversations", {
-      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(thread),
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...thread, messages: thread.messages.slice(-40) }),
     });
     if (!response.ok) throw new Error("Impossibile salvare la conversazione nell'account.");
   }
@@ -97,7 +97,7 @@ export default function StandaloneCopilot() {
       const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-20), model: model || undefined }) });
       const result = await response.json() as { message?: string; error?: string };
       if (!response.ok || !result.message) throw new Error(result.error || `Richiesta non riuscita (${response.status})`);
-      const completedThread = { ...pendingThread, messages: [...history, { role: "assistant" as const, content: result.message }], updatedAt: Date.now() };
+      const completedThread = { ...pendingThread, messages: [...history, { role: "assistant" as const, content: result.message }], updatedAt: timestampNow() };
       setThreads((current) => current.map((thread) => thread.id === active.id ? completedThread : thread));
       try { await persistThread(completedThread); }
       catch { setError("Risposta ricevuta, ma non salvata sul server. Controlla la connessione e riprova."); }
