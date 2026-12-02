@@ -9,6 +9,7 @@ type Thread = { id: string; title: string; updatedAt: number; messages: Turn[] }
 const STORAGE_KEY = "frontier-copilot-threads-v1";
 const starterPrompts = ["Aiutami a progettare una nuova applicazione", "Analizza e migliora questo codice", "Spiegami un argomento complesso in modo semplice", "Pianifica un progetto passo dopo passo"];
 function newThread(): Thread { return { id: crypto.randomUUID(), title: "Nuova conversazione", updatedAt: Date.now(), messages: [] }; }
+function timestampNow() { return Date.now(); }
 
 export default function StandaloneCopilot() {
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -84,7 +85,7 @@ export default function StandaloneCopilot() {
     if (!content || busy || !active) return;
     const history = [...active.messages, { role: "user" as const, content }];
     const title = active.messages.length ? active.title : content.slice(0, 48);
-    const pendingThread = { ...active, title, messages: history, updatedAt: Date.now() };
+    const pendingThread = { ...active, title, messages: history, updatedAt: timestampNow() };
     setThreads((current) => current.map((thread) => thread.id === active.id ? pendingThread : thread));
     setInput(""); setBusy(true); setError("");
     try {
