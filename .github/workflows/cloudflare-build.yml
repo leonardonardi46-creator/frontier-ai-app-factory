@@ -1,4 +1,4 @@
-name: Cloudflare compatibility build
+name: Cloudflare Container compatibility build
 
 on:
   push:
@@ -7,12 +7,10 @@ on:
   pull_request:
     paths:
       - "src/**"
-      - "app/**"
-      - "pages/**"
+      - "cloudflare/**"
+      - "Dockerfile"
       - "package.json"
       - "package-lock.json"
-      - "next.config.ts"
-      - "open-next.config.ts"
       - "wrangler.jsonc"
       - ".github/workflows/cloudflare-build.yml"
 
@@ -26,9 +24,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: postgresql://frontier:frontier@127.0.0.1:5432/frontier?schema=public
-      APP_URL: https://frontier-ai-app-factory.workers.dev
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,11 +31,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install Cloudflare build tooling
-        run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@latest wrangler@latest
-      - name: Generate Prisma client
-        run: npm run db:generate
-      - name: Build Next.js for Cloudflare Workers
-        run: npx opennextjs-cloudflare build
+      - name: Install Wrangler without changing package manifests
+        run: npm install --no-save --no-audit --no-fund wrangler@latest
+      - name: Build the existing Next.js Docker image
+        run: docker build --platform linux/amd64 -t frontier-ai-app-factory:ci .
       - name: Validate Worker bundle without deploying
         run: npx wrangler deploy --dry-run --outdir .cloudflare-dry-run
