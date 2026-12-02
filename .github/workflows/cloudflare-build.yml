@@ -31,9 +31,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install Wrangler without changing package manifests
-        run: npm install --no-save --no-audit --no-fund wrangler@latest
       - name: Build the existing Next.js Docker image
         run: docker build --platform linux/amd64 -t frontier-ai-app-factory:ci .
       - name: Validate Worker bundle without deploying
-        run: npx wrangler deploy --dry-run --outdir .cloudflare-dry-run
+        run: npx --yes wrangler@latest deploy --dry-run --outdir .cloudflare-dry-run
