@@ -24,12 +24,18 @@ export default function StandaloneCopilot() {
   const messages = active?.messages ?? [];
 
   useEffect(() => {
+    let restored: Thread[];
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const saved = raw ? JSON.parse(raw) as Thread[] : [];
-      if (Array.isArray(saved) && saved.length) { setThreads(saved); setActiveId(saved[0].id); }
-      else { const thread = newThread(); setThreads([thread]); setActiveId(thread.id); }
-    } catch { const thread = newThread(); setThreads([thread]); setActiveId(thread.id); }
+      restored = Array.isArray(saved) && saved.length ? saved : [newThread()];
+    } catch {
+      restored = [newThread()];
+    }
+    queueMicrotask(() => {
+      setThreads(restored);
+      setActiveId(restored[0].id);
+    });
     fetch("/api/ai/preferences").then((r) => r.ok ? r.json() : null).then((data) => {
       if (typeof data?.preferences?.models?.chat === "string") setModel(data.preferences.models.chat);
     }).catch(() => undefined);
