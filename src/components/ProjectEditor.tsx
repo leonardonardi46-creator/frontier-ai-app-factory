@@ -159,8 +159,10 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
     const params = new URLSearchParams(window.location.search);
     const prompt = params.get("prompt");
     if (params.get("ai") === "build") {
-      setShowAI(true);
-      if (prompt) setInitialBuildPrompt(prompt.slice(0, 8000));
+      window.requestAnimationFrame(() => {
+        setShowAI(true);
+        if (prompt) setInitialBuildPrompt(prompt.slice(0, 8000));
+      });
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
