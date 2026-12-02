@@ -15,7 +15,7 @@ The candidate runtime is the existing Next.js App Router application on standard
 - OpenNext adapter and Wrangler configuration for standard Workers; no Containers binding or container Durable Object declaration.
 - Browser-side preview compilation using `esbuild-wasm`; the native `esbuild` compiler is no longer used in the Worker request path.
 - A restrictive preview iframe sandbox and server-side validation of self-contained TSX.
-- Hyperdrive binding support in the Prisma client. The client is created per database operation and uses `max: 1` / `maxUses: 1` so a PostgreSQL socket is not reused across Worker requests.
+- Hyperdrive binding support in the Prisma client. The client is created per database operation, as recommended for edge runtimes; Prisma Client is generated with `runtime = "workerd"`.
 - CI local workerd tests use the isolated PostgreSQL service through Wrangler's `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` override.
 - CI runs lint, typecheck, unit tests, dependency audit, Next.js build, application integration tests, OpenNext build, Wrangler dry-run, and local workerd integration. No deployment command is part of CI.
 
@@ -49,7 +49,7 @@ For local Wrangler tests, set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYP
 - [x] Next.js production build.
 - [x] Application integration tests against isolated PostgreSQL on Node.js.
 - [x] OpenNext Worker build and Wrangler dry-run; generated Worker bundle was accepted by Wrangler.
-- [ ] Workerd integration with Hyperdrive binding: current run must pass after the binding/client changes in this branch.
+- [ ] Workerd integration with Hyperdrive binding and Prisma's `workerd` generated runtime: latest CI run pending.
 - [ ] Browser-level preview test of the WASM worker and sandbox iframe.
 - [ ] Create and verify a real Hyperdrive configuration using the existing database endpoint and credentials.
 - [ ] Remote Hyperdrive staging test against isolated/non-production database data.
