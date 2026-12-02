@@ -40,3 +40,11 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run build
       - run: npm run test:integration
+      - name: Build Cloudflare Workers artifact (no Containers)
+        run: |
+          if grep -Eiq '"containers"|container_class|containerized' wrangler.jsonc; then
+            echo "Container configuration is forbidden in this migration" >&2
+            exit 1
+          fi
+          npm run cf:build
+          npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
