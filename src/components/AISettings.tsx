@@ -34,6 +34,9 @@ export default function AISettings() {
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [compact, setCompact] = useState(() => typeof window !== "undefined" && localStorage.getItem("frontier-compact-ui") === "true");
   const [reduceMotion, setReduceMotion] = useState(() => typeof window !== "undefined" && localStorage.getItem("frontier-reduce-motion") === "true");
+  const [largerText, setLargerText] = useState(() => typeof window !== "undefined" && localStorage.getItem("frontier-larger-text") === "true");
+  const [highContrast, setHighContrast] = useState(() => typeof window !== "undefined" && localStorage.getItem("frontier-high-contrast") === "true");
+  const [disableHover, setDisableHover] = useState(() => typeof window !== "undefined" && localStorage.getItem("frontier-disable-hover") === "true");
 
   useEffect(() => {
     let active = true;
@@ -57,11 +60,21 @@ export default function AISettings() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("frontier-compact-ui", String(compact));
-    localStorage.setItem("frontier-reduce-motion", String(reduceMotion));
-    document.documentElement.dataset.frontierCompact = String(compact);
-    document.documentElement.dataset.frontierReduceMotion = String(reduceMotion);
-  }, [compact, reduceMotion]);
+    const root = document.documentElement;
+    const values = {
+      "frontier-compact-ui": compact,
+      "frontier-reduce-motion": reduceMotion,
+      "frontier-larger-text": largerText,
+      "frontier-high-contrast": highContrast,
+      "frontier-disable-hover": disableHover,
+    };
+    for (const [key, value] of Object.entries(values)) localStorage.setItem(key, String(value));
+    root.dataset.frontierCompact = String(compact);
+    root.dataset.frontierReduceMotion = String(reduceMotion);
+    root.dataset.frontierLargerText = String(largerText);
+    root.dataset.frontierHighContrast = String(highContrast);
+    root.dataset.frontierDisableHover = String(disableHover);
+  }, [compact, reduceMotion, largerText, highContrast, disableHover]);
 
   const available = useMemo(() => [...new Set([...preferences.pinnedModels, ...Object.values(preferences.models).filter(Boolean)])].sort(), [preferences]);
   const catalogIds = useMemo(() => [...new Set([...models.map((m) => m.id), ...preferences.pinnedModels])].sort(), [models, preferences.pinnedModels]);
@@ -171,7 +184,10 @@ export default function AISettings() {
           <p className="mt-1 text-xs text-[#89958d]">Queste opzioni vengono salvate su questo dispositivo e applicate subito.</p>
           <label className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-[#252525] p-3 text-xs"><span><strong className="block text-[#e5e7eb]">Interfaccia compatta</strong><span className="mt-1 block text-[#89958d]">Riduce spaziature e dimensioni delle schede.</span></span><input type="checkbox" checked={compact} onChange={(event) => setCompact(event.target.checked)} /></label>
           <label className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-[#252525] p-3 text-xs"><span><strong className="block text-[#e5e7eb]">Riduci animazioni</strong><span className="mt-1 block text-[#89958d]">Disattiva animazioni decorative e transizioni non essenziali.</span></span><input type="checkbox" checked={reduceMotion} onChange={(event) => setReduceMotion(event.target.checked)} /></label>
-          <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={() => { setCompact(false); setReduceMotion(false); }} className="rounded-lg border border-[#343434] px-3 py-2 text-xs text-[#cbd5e1]">Ripristina preferenze locali</button><span className="text-[11px] text-[#737373]">Tema nero attivo · le preferenze non modificano i dati del tuo account.</span></div>
+          <label className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-[#252525] p-3 text-xs"><span><strong className="block text-[#e5e7eb]">Testo più grande</strong><span className="mt-1 block text-[#89958d]">Aumenta la leggibilità dei testi e dei controlli.</span></span><input type="checkbox" checked={largerText} onChange={(event) => setLargerText(event.target.checked)} /></label>
+          <label className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-[#252525] p-3 text-xs"><span><strong className="block text-[#e5e7eb]">Contrasto elevato</strong><span className="mt-1 block text-[#89958d]">Rende più visibili bordi, testi secondari e campi.</span></span><input type="checkbox" checked={highContrast} onChange={(event) => setHighContrast(event.target.checked)} /></label>
+          <label className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-[#252525] p-3 text-xs"><span><strong className="block text-[#e5e7eb]">Disattiva effetti al passaggio</strong><span className="mt-1 block text-[#89958d]">Rimuove sollevamento e bagliori hover dai pulsanti.</span></span><input type="checkbox" checked={disableHover} onChange={(event) => setDisableHover(event.target.checked)} /></label>
+          <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={() => { setCompact(false); setReduceMotion(false); setLargerText(false); setHighContrast(false); setDisableHover(false); }} className="rounded-lg border border-[#343434] px-3 py-2 text-xs text-[#cbd5e1]">Ripristina preferenze locali</button><span className="text-[11px] text-[#737373]">Tema nero attivo · le preferenze non modificano i dati del tuo account.</span></div>
         </section>
         <p className="mt-5 text-xs leading-5 text-[#89958d]">Nota: NVIDIA può rendere disponibili modelli con capacità diverse. La presenza nel catalogo non garantisce che ogni modello supporti chat, visione o generazione immagini; il servizio verifica la compatibilità quando viene utilizzato. La chiave API rimane esclusivamente sul server.</p>
       </div>
