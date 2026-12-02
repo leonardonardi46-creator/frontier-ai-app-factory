@@ -95,7 +95,7 @@ export default function StandaloneCopilot() {
       </aside>
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/[.08] px-3 sm:px-6">
-          <div className="flex items-center gap-2"><button onClick={() => setSidebarOpen(true)} className="rounded-lg p-2 text-[#9ba79e] hover:bg-[#101a2d]/[.06] md:hidden"><Menu size={17} /></button><div className="text-sm font-semibold">Copilot</div><span className="rounded-full border border-[#62e9f4]/20 bg-[#62e9f4]/10 px-2 py-1 text-[9px] font-medium text-[#a5f3fc]">AI workspace</span></div>
+          <div className="flex items-center gap-2"><button onClick={() => setSidebarOpen(true)} className="rounded-lg p-2 text-[#9ba79e] hover:bg-[#101a2d]/[.06] md:hidden"><Menu size={17} /></button><div className="frontier-3d-type text-sm font-semibold">Copilot</div><span className="rounded-full border border-[#62e9f4]/20 bg-[#62e9f4]/10 px-2 py-1 text-[9px] font-medium text-[#a5f3fc]">AI workspace</span></div>
           <div className="flex items-center gap-2"><label className="hidden items-center gap-2 text-[10px] text-[#86948a] sm:flex">MODEL <select value={model} onChange={(e) => setModel(e.target.value)} className="max-w-[220px] rounded-lg border border-[#344560] bg-[#111b30] px-2 py-1.5 text-[10px] text-[#e4ece4]">{!model && <option value="">Predefinito account</option>}{models.map((id) => <option key={id} value={id}>{id}</option>)}</select></label><Link href="/settings/ai" aria-label="Impostazioni AI" className="rounded-lg p-2 text-[#9ba79e] hover:bg-[#101a2d]/[.06] sm:hidden"><Settings2 size={16} /></Link></div>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
