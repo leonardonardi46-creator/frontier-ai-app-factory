@@ -1,15 +1,9 @@
 name: Cloudflare Container compatibility build
 
 on:
-  pull_request:
-    paths:
-      - "src/**"
+  push:
+    branches:
       - "cloudflare/**"
-      - "Dockerfile"
-      - "package.json"
-      - "package-lock.json"
-      - "wrangler.jsonc"
-      - ".github/workflows/cloudflare-build.yml"
   workflow_dispatch:
 
 permissions:
