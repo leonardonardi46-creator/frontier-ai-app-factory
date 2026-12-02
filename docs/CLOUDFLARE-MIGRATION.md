@@ -11,6 +11,7 @@ The current path uses the OpenNext Cloudflare adapter because this is an existin
 - Worker entry: `.open-next/worker.js`
 - Static assets: `.open-next/assets`, binding `ASSETS`
 - Node compatibility: `nodejs_compat`
+- Outbound public API fetches: `global_fetch_strictly_public` (required for the app's NVIDIA/OpenAI/Anthropic API calls)
 - Compatibility date: `2026-12-02`
 - Worker observability: enabled
 - No Cloudflare account IDs, tokens, database credentials, or AI API keys are committed.
