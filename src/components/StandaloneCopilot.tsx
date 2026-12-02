@@ -154,8 +154,8 @@ export default function StandaloneCopilot() {
           <div className="flex items-center gap-2"><button onClick={() => setSidebarOpen(true)} className="rounded-lg p-2 text-[#9ba79e] hover:bg-[#101a2d]/[.06] md:hidden"><Menu size={17} /></button><div className="frontier-3d-type text-sm font-semibold">Copilot</div><span className="rounded-full border border-[#62e9f4]/20 bg-[#62e9f4]/10 px-2 py-1 text-[9px] font-medium text-[#a5f3fc]">AI workspace</span></div>
           <div className="flex items-center gap-2"><label className="hidden items-center gap-2 text-[10px] text-[#86948a] sm:flex">MODEL <select value={model} onChange={(e) => setModel(e.target.value)} className="max-w-[220px] rounded-lg border border-[#344560] bg-[#111b30] px-2 py-1.5 text-[10px] text-[#e4ece4]">{!model && <option value="">Predefinito account</option>}{models.map((id) => <option key={id} value={id}>{id}</option>)}</select></label><Link href="/settings/ai" aria-label="Impostazioni AI" className="rounded-lg p-2 text-[#9ba79e] hover:bg-[#101a2d]/[.06]"><Settings2 size={16} /></Link></div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex min-h-full w-full max-w-[820px] flex-col px-4 pb-8 pt-8 sm:px-8 sm:pt-12">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto flex min-h-full w-full max-w-[820px] flex-col px-4 pb-4 pt-8 sm:px-8 sm:pt-12">
             {!messages.length ? <div className="my-auto">
               <div className="mx-auto mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-[#62e9f4] text-[#07131f] shadow-[0_0_60px_rgba(185,242,124,.12)]"><Sparkles size={25} /></div>
               <p className="text-center text-[11px] font-semibold uppercase tracking-[.18em] text-[#a8baaa]">FRONTIER INTELLIGENCE</p>
