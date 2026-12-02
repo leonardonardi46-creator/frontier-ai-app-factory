@@ -72,6 +72,10 @@ export function AIChatPanel({
 }) {
   const [mode, setMode] = useState<ChatMode>("build");
   const [inputs, setInputs] = useState<Record<ChatMode, string>>({ build: initialPrompt, chat: "" });
+
+  useEffect(() => {
+    if (initialPrompt) setInputs((previous) => ({ ...previous, build: initialPrompt }));
+  }, [initialPrompt]);
   const [buildMessages, setBuildMessages] = useState<Message[]>([
     { id: "build-welcome", role: "assistant", content: "Descrivi l'app da creare o la modifica da fare. La chat aggiorna il codice e apre l'anteprima." },
   ]);
