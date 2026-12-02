@@ -1,0 +1,61 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getCurrentUser, isSameOrigin } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
+
+export const dynamic = "force-dynamic";
+
+const conversationSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().trim().min(1).max(100),
+  messages: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string().trim().min(1).max(8000),
+  }).strict()).max(40),
+}).strict();
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return unauthorized();
+  const conversations = await db.copilotConversation.findMany({
+    where: { userId: user.id },
+    orderBy: { updatedAt: "desc" },
+    take: 40,
+    select: {
+      id: true, title: true, createdAt: true, updatedAt: true,
+      messages: { orderBy: { sequence: "asc" }, select: { role: true, content: true } },
+    },
+  });
+  return NextResponse.json({ conversations });
+}
+
+export async function PUT(request: Request) {
+  if (!isSameOrigin(request)) return forbidden();
+  const user = await getCurrentUser();
+  if (!user) return unauthorized();
+  try {
+    const input = conversationSchema.parse(await readJson(request));
+    await db.$transaction(async (tx) => {
+      const existing = await tx.copilotConversation.findFirst({
+        where: { id: input.id, userId: user.id }, select: { id: true },
+      });
+      if (existing) {
+        await tx.copilotConversation.update({ where: { id: existing.id }, data: { title: input.title } });
+        await tx.copilotMessage.deleteMany({ where: { conversationId: existing.id } });
+      } else {
+        await tx.copilotConversation.create({ data: { id: input.id, title: input.title, userId: user.id } });
+      }
+      if (input.messages.length) {
+        await tx.copilotMessage.createMany({
+          data: input.messages.map((message, sequence) => ({
+            conversationId: input.id, sequence, role: message.role, content: message.content,
+          })),
+        });
+      }
+    });
+    return NextResponse.json({ success: true, id: input.id });
+  } catch (error) {
+    return apiError(error);
+  }
+}

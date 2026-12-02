@@ -24,17 +24,33 @@ export default function StandaloneCopilot() {
   const messages = active?.messages ?? [];
 
   useEffect(() => {
-    let restored: Thread[];
+    let restored: Thread[] = [];
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const saved = raw ? JSON.parse(raw) as Thread[] : [];
-      restored = Array.isArray(saved) && saved.length ? saved : [newThread()];
-    } catch {
-      restored = [newThread()];
-    }
-    queueMicrotask(() => {
-      setThreads(restored);
-      setActiveId(restored[0].id);
+      restored = Array.isArray(saved) ? saved.slice(0, 40) : [];
+    } catch { restored = []; }
+    fetch("/api/ai/conversations").then(async (response) => {
+      if (!response.ok) throw new Error("Cronologia cloud non disponibile");
+      const data = await response.json() as { conversations?: Array<{ id: string; title: string; updatedAt: string; messages: Turn[] }> };
+      const cloud = (data.conversations ?? []).map((item) => ({
+        id: item.id, title: item.title, updatedAt: new Date(item.updatedAt).getTime(),
+        messages: Array.isArray(item.messages) ? item.messages : [],
+      }));
+      if (cloud.length) {
+        setThreads(cloud); setActiveId(cloud[0].id);
+      } else if (restored.length) {
+        setThreads(restored); setActiveId(restored[0].id);
+        await Promise.all(restored.map((thread) => fetch("/api/ai/conversations", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(thread),
+        })));
+      } else {
+        const first = newThread(); setThreads([first]); setActiveId(first.id);
+      }
+    }).catch(() => {
+      const fallback = restored.length ? restored : [newThread()];
+      setThreads(fallback); setActiveId(fallback[0].id);
+      setError("Impossibile caricare la cronologia cloud: mostro la copia locale disponibile.");
     });
     fetch("/api/ai/preferences").then((r) => r.ok ? r.json() : null).then((data) => {
       if (typeof data?.preferences?.models?.chat === "string") setModel(data.preferences.models.chat);
@@ -55,19 +71,35 @@ export default function StandaloneCopilot() {
     const remaining = threads.filter((thread) => thread.id !== id);
     if (!remaining.length) { const thread = newThread(); setThreads([thread]); setActiveId(thread.id); }
     else { setThreads(remaining); if (activeId === id) setActiveId(remaining[0].id); }
+    void fetch(`/api/ai/conversations/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+  async function persistThread(thread: Thread) {
+    const response = await fetch("/api/ai/conversations", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(thread),
+    });
+    if (!response.ok) throw new Error("Impossibile salvare la conversazione nell'account.");
   }
   async function send(text = input) {
     const content = text.trim();
     if (!content || busy || !active) return;
     const history = [...active.messages, { role: "user" as const, content }];
     const title = active.messages.length ? active.title : content.slice(0, 48);
-    setThreads((current) => current.map((thread) => thread.id === active.id ? { ...thread, title, messages: history, updatedAt: Date.now() } : thread));
+    const pendingThread = { ...active, title, messages: history, updatedAt: Date.now() };
+    setThreads((current) => current.map((thread) => thread.id === active.id ? pendingThread : thread));
     setInput(""); setBusy(true); setError("");
+    try {
+      await persistThread(pendingThread);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "La cronologia non è stata salvata sul server.");
+    }
     try {
       const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-20), model: model || undefined }) });
       const result = await response.json() as { message?: string; error?: string };
       if (!response.ok || !result.message) throw new Error(result.error || `Richiesta non riuscita (${response.status})`);
-      setThreads((current) => current.map((thread) => thread.id === active.id ? { ...thread, messages: [...history, { role: "assistant", content: result.message! }], updatedAt: Date.now() } : thread));
+      const completedThread = { ...pendingThread, messages: [...history, { role: "assistant" as const, content: result.message }], updatedAt: Date.now() };
+      setThreads((current) => current.map((thread) => thread.id === active.id ? completedThread : thread));
+      try { await persistThread(completedThread); }
+      catch { setError("Risposta ricevuta, ma non salvata sul server. Controlla la connessione e riprova."); }
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Copilot non è riuscito a rispondere."); }
     finally { setBusy(false); }
   }
