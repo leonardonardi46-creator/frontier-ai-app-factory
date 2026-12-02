@@ -23,9 +23,9 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "cf:build": "docker build --platform linux/amd64 -t frontier-ai-app-factory:local .",
-    "cf:preview": "wrangler dev",
-    "cf:deploy": "wrangler deploy",
-    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cf:preview": "npx wrangler@latest dev",
+    "cf:deploy": "npx wrangler@latest deploy",
+    "cf:typegen": "npx wrangler@latest types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
