@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { PointerEvent, MouseEvent } from "react";
 import Link from "next/link";
 import { Lock, LockOpen, Sparkles } from "lucide-react";
 
@@ -50,7 +51,7 @@ export function CopilotVisibility() {
     catch { /* The control remains usable if storage is unavailable. */ }
   }
 
-  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (locked || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
     const rect = event.currentTarget.getBoundingClientRect();
     drag.current = {
@@ -87,7 +88,7 @@ export function CopilotVisibility() {
     drag.current = null;
   }
 
-  function toggleLock(event: React.MouseEvent<HTMLButtonElement>) {
+  function toggleLock(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.stopPropagation();
     const next = !locked;
