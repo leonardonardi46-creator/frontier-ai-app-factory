@@ -22,6 +22,7 @@ model User {
   updatedAt    DateTime  @updatedAt
   sessions     Session[]
   projects     Project[]
+  conversations Conversation[]
 }
 
 model Session {
@@ -73,4 +74,28 @@ model Checkpoint {
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([projectId, createdAt])
+}
+
+
+model Conversation {
+  id        String               @id @default(cuid())
+  title     String               @default("Nuova conversazione")
+  userId    String
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  owner     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ConversationMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ConversationMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  role           String
+  content        String       @db.Text
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
 }
