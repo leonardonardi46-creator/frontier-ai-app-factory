@@ -19,9 +19,6 @@ function line(out:number[],a:[number,number,number],b:[number,number,number],c:[
  const dx=Math.abs(b[0]-a[0]), dz=Math.abs(b[2]-a[2]);
  box(out,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,Math.max(dx,.018),.018,Math.max(dz,.018),c);
 }
-function triangle(out:number[],a:[number,number,number],b:[number,number,number],c:[number,number,number],color:[number,number,number],pivot:[number,number,number],animated:boolean){
- for(const p of [a,b,c])out.push(p[0],p[1],p[2],color[0],color[1],color[2],pivot[0],pivot[1],pivot[2],animated?1:0);
-}
 function sceneData(){
  const d:number[]=[];
  const towers=[[-9,1,-2,3.8,17,3.2],[-6.3,-.4,-5,2.4,14,2.8],[-3.4,1.5,-4,3.1,19,3.4],[0,-1,-7,3.4,12,2.7],[3.3,1,-4,3,17,3],[6.5,0,-3,3.4,15,3.3],[9.2,2,-5,3,20,3.4],[-11,-1,2,3,12,2.5],[11,-.5,1.8,3,15,2.7],[-4,-3,3,2.6,8,2.6],[5,-3,3,2.8,9,2.8]];
