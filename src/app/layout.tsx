@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { CopilotVisibility } from "@/components/CopilotVisibility";
-import Frontier3DScene from "@/components/Frontier3DScene";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,7 +21,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="it">
       <body>
-        <Frontier3DScene />
         {children}
         <CopilotVisibility />
       </body>
