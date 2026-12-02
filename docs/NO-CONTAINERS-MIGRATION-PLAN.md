@@ -58,7 +58,14 @@ For local Wrangler tests, set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYP
 - [ ] R2 activation, private bucket, synthetic upload/download SHA-256 and restore test. Cloudflare API returned error 10042: R2 must first be enabled through the Cloudflare Dashboard.
 - [ ] Full staging acceptance and rollback rehearsal.
 
-## Current external blockers (verified 2026-12-02)\n\n- Cloudflare Hyperdrive list is empty (0 configurations). A real database endpoint and credentials must be provisioned securely before remote Worker database testing.\n- Cloudflare R2 is not enabled; its API refuses bucket listing with error 10042 and instructs enabling R2 in the Dashboard. No bucket or object transfer exists.\n- Vercel's deployment bot rejected the PR deployment because the account exceeded the free daily deployment quota (`api-deployments-free-per-day`). The existing Vercel source deployment remains the rollback origin; no plan upgrade was performed.\n- The VM's `/data` volume and `/tmp` tmpfs were both full during inspection. No local build/install was started and no files were deleted to make space.\n\n## Data and cutover invariants
+## Current external blockers (verified 2026-12-02)
+
+- Cloudflare Hyperdrive list is empty (0 configurations). A real database endpoint and credentials must be provisioned securely before remote Worker database testing.
+- Cloudflare R2 is not enabled; its API refuses bucket listing with error 10042 and instructs enabling R2 in the Dashboard. No bucket or object transfer exists.
+- Vercel's deployment bot rejected the PR deployment because the account exceeded the free daily deployment quota (`api-deployments-free-per-day`). The existing Vercel source deployment remains the rollback origin; no plan upgrade was performed.
+- The VM's `/data` volume and `/tmp` tmpfs were both full during inspection. No local build/install was started and no files were deleted to make space.
+
+## Data and cutover invariants
 
 - No production database migrations, schema changes, or data copies as part of this hosting migration.
 - No deletion, overwrite, renaming, or revocation of Vercel Blob objects or source backups.
