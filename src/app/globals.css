@@ -200,3 +200,14 @@ h1, h2, h3 { font-family: "Orbitron", "Rajdhani", sans-serif; }
 .frontier-city-scene ~ * { position:relative; z-index:1; }
 .frontier-app-shell > .frontier-city-scene ~ aside,.frontier-app-shell > .frontier-city-scene ~ main { position:relative; z-index:1; }
 @media(max-width:700px){.frontier-city-tower{opacity:.38}.frontier-flying-car{transform:translateX(-50%) scale(.72) rotate(-7deg)}}
+
+/* Real-time WebGL environment: shared by login, dashboard, editor, settings and Copilot. */
+.frontier-3d-canvas{position:fixed;inset:0;width:100vw;height:100dvh;z-index:0;display:block;pointer-events:none;opacity:.96;background:radial-gradient(ellipse at 50% 35%,#102849,#030711 72%)}
+body>div,body>main,body>section{position:relative;z-index:1}
+.frontier-app-shell{background:rgba(3,7,17,.18)!important}
+.frontier-auth-hero{background:linear-gradient(90deg,rgba(3,8,20,.36),rgba(4,12,28,.12))!important;backdrop-filter:blur(1px)}
+.frontier-auth-panel{background:linear-gradient(135deg,rgba(4,10,23,.64),rgba(8,13,31,.38))!important;backdrop-filter:blur(7px)}
+.frontier-app-shell>aside{background:rgba(5,13,29,.76)!important;backdrop-filter:blur(18px)}
+.frontier-app-shell>main>header{background:rgba(5,13,29,.62)!important;backdrop-filter:blur(20px)}
+@media(max-width:1023px){.frontier-auth-panel{background:rgba(4,10,23,.48)!important}}
+@media(prefers-reduced-motion:reduce){.frontier-3d-canvas{opacity:.72}}
