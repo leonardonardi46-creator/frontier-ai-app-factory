@@ -63,7 +63,13 @@ async function requestNvidia(messages: NvidiaMessage[], model: string, maxTokens
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature }),
+    body: JSON.stringify({
+      model,
+      messages,
+      max_tokens: maxTokens,
+      temperature,
+      ...(model.startsWith("nvidia/nemotron-3.5") ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    }),
     signal: AbortSignal.timeout(90_000),
   });
   if (!response.ok) {
