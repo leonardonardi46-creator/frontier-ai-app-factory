@@ -36,7 +36,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install Cloudflare build tooling without changing the lockfile
+      - name: Install Cloudflare build tooling
         run: npm install --no-save --no-audit --no-fund @opennextjs/cloudflare@latest wrangler@latest
       - name: Generate Prisma client
         run: npm run db:generate
