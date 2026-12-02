@@ -1,0 +1,74 @@
+"use client";
+import { useEffect, useRef } from "react";
+
+const vertexShader = "#version 300 es\nin vec3 aPosition; in vec3 aColor; in vec3 aPivot; in float aAnimated; uniform mat4 uProjection; uniform mat4 uView; uniform float uTime; out vec3 vColor; out float vDepth;\nvoid main(){ vec3 p=aPosition; if(aAnimated>0.5){ float a=sin(uTime*.42)*.13; vec3 q=p-aPivot; p=vec3(q.x*cos(a)-q.z*sin(a),q.y+sin(uTime*1.25)*.20,q.x*sin(a)+q.z*cos(a))+aPivot; } vec4 v=uView*vec4(p,1.); gl_Position=uProjection*v; vDepth=clamp((-v.z-7.)/34.,0.,1.); vColor=aColor; }";
+const fragmentShader = "#version 300 es\nprecision highp float; in vec3 vColor; in float vDepth; out vec4 outColor; void main(){ float fog=smoothstep(.08,.95,vDepth); vec3 c=mix(vColor,vec3(.035,.065,.13),fog*.76); outColor=vec4(c,1.); }";
+
+function projection(fov:number,aspect:number,near:number,far:number){
+ const f=1/Math.tan(fov/2),nf=1/(near-far);
+ return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0]);
+}
+function view(x:number,y:number,z:number){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,-x,-y,-z,1]);}
+function box(out:number[],x:number,y:number,z:number,w:number,h:number,d:number,c:[number,number,number],pivot:[number,number,number]=[0,0,0],animated=false){
+ const x0=x-w/2,x1=x+w/2,y0=y-h/2,y1=y+h/2,z0=z-d/2,z1=z+d/2;
+ const faces=[[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]],[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]];
+ const order=[0,1,2,0,2,3];
+ for(const face of faces)for(const i of order){const p=face[i];out.push(p[0],p[1],p[2],c[0],c[1],c[2],pivot[0],pivot[1],pivot[2],animated?1:0);}
+}
+function line(out:number[],a:[number,number,number],b:[number,number,number],c:[number,number,number]){
+ for(const p of [a,b])out.push(p[0],p[1],p[2],c[0],c[1],c[2],0,0,0,0);
+}
+function sceneData(){
+ const d:number[]=[];
+ const towers=[[-9,1,-2,3.8,17,3.2],[-6.3,-.4,-5,2.4,14,2.8],[-3.4,1.5,-4,3.1,19,3.4],[0,-1,-7,3.4,12,2.7],[3.3,1,-4,3,17,3],[6.5,0,-3,3.4,15,3.3],[9.2,2,-5,3,20,3.4],[-11,-1,2,3,12,2.5],[11,-.5,1.8,3,15,2.7],[-4,-3,3,2.6,8,2.6],[5,-3,3,2.8,9,2.8]];
+ towers.forEach((t,i)=>{
+  const [x,y,z,w,h,depth]=t;
+  const base:[number,number,number]=i%3===0?[.025,.075,.15]:i%3===1?[.055,.055,.13]:[.025,.11,.19];
+  box(d,x,y,z,w,h,depth,base);
+  for(let r=0;r<Math.floor(h/.82);r++)for(let c=0;c<Math.floor(w/.48);c++){
+   const lit=((r*7+c*11+i*5)%9)<3,neon=(c+i)%7===0;
+   const color:[number,number,number]=neon?[.03,.72,.95]:lit?(i%2?[.75,.12,.58]:[.08,.56,.78]):[.04,.18,.29];
+   box(d,x-w/2+.28+c*.48,y-h/2+.48+r*.82,z+depth/2+.025,.11,.25,.035,color);
+  }
+  box(d,x,y+h/2+.18,z,w*.64,.22,depth*.72,[.06,.65,.88]);
+ });
+ const p:[number,number,number]=[.45,1.65,2.5];
+ box(d,...p,2.65,.24,1.18,[.19,.08,.28],p,true);
+ box(d,.45,1.82,2.48,1.18,.38,.72,[.15,.42,.58],p,true);
+ box(d,.45,1.69,3.12,1.72,.045,.035,[.98,.16,.68],p,true);
+ box(d,-.82,1.55,2.45,.42,.06,.65,[.02,.7,.95],p,true);
+ box(d,1.72,1.55,2.45,.42,.06,.65,[.02,.7,.95],p,true);
+ const p2:[number,number,number]=[-5,3,-1],p3:[number,number,number]=[7,4,-2];
+ box(d,...p2,.85,.11,.36,[.12,.48,.68],p2,true);box(d,...p3,.68,.09,.3,[.65,.13,.48],p3,true);
+ for(let i=-20;i<=20;i++){line(d,[-18,-5.7,i*.8],[18,-5.7,i*.8],[.035,.25,.38]);line(d,[i*.8,-5.7,-16],[i*.8,-5.7,16],[.035,.25,.38]);}
+ for(let i=0;i<42;i++){const x=-12+(i%14)*1.85,y=-3+Math.floor(i/14)*2.2,z=-8-(i%4)*1.2;box(d,x,y,z,.035,1.25,.04,i%3?[.02,.55,.82]:[.8,.08,.5]);}
+ return new Float32Array(d);
+}
+
+export default function Frontier3DScene(){
+ const canvasRef=useRef<HTMLCanvasElement>(null);
+ useEffect(()=>{
+  const canvas=canvasRef.current;if(!canvas)return;
+  const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,powerPreference:"low-power"});if(!gl)return;
+  const shader=(type:number,src:string)=>{const s=gl.createShader(type);if(!s)throw new Error("shader");gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s)||"shader");return s;};
+  let program:WebGLProgram;
+  try{program=gl.createProgram()!;gl.attachShader(program,shader(gl.VERTEX_SHADER,vertexShader));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragmentShader));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error("link");}catch{return;}
+  gl.useProgram(program);
+  const data=sceneData(),buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  const stride=40;
+  const attrs=[["aPosition",3,0],["aColor",3,12],["aPivot",3,24],["aAnimated",1,36]] as const;
+  attrs.forEach(([name,size,offset])=>{const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,offset);});
+  const proj=gl.getUniformLocation(program,"uProjection"),vm=gl.getUniformLocation(program,"uView"),tm=gl.getUniformLocation(program,"uTime");
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let raf=0,px=0,py=0,tx=0,ty=0;
+  const pointer=(e:PointerEvent)=>{tx=(e.clientX/innerWidth-.5)*.9;ty=(e.clientY/innerHeight-.5)*.45;};
+  window.addEventListener("pointermove",pointer,{passive:true});
+  const resize=()=>{const r=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(canvas.clientWidth*r)),h=Math.max(1,Math.floor(canvas.clientHeight*r));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}};
+  const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
+  const draw=(now:number)=>{if(!reduced){px+=(tx-px)*.025;py+=(ty-py)*.025;}gl.clearColor(.012,.025,.055,.96);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(proj,false,projection(Math.PI/3,canvas.width/canvas.height,.1,90));gl.uniformMatrix4fv(vm,false,view(px,py,22));gl.uniform1f(tm,reduced?0:now*.001);gl.drawArrays(gl.TRIANGLES,0,data.length/10);if(!reduced)raf=requestAnimationFrame(draw);};
+  raf=requestAnimationFrame(draw);
+  return()=>{cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener("pointermove",pointer);gl.deleteBuffer(buffer);gl.deleteProgram(program);};
+ },[]);
+ return <canvas ref={canvasRef} aria-hidden="true" className="frontier-3d-canvas"/>;
+}
