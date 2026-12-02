@@ -198,7 +198,7 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
   }, []);
 
   return (
-    <div className="frontier-app-shell flex min-h-screen">
+    <div className="frontier-app-shell flex min-h-dvh">
       <AppSidebar user={user} onSignOut={onSignOut} />
       <main className="min-w-0 flex-1">
         <header className="flex h-[68px] items-center justify-between border-b border-[#263650] bg-[#0b1425] px-5 md:px-10">
@@ -211,7 +211,7 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
           </div>
         </header>
 
-        <div className="mx-auto max-w-[1160px] px-5 pb-12 pt-9 md:px-10 md:pt-12">
+        <div className="mx-auto max-w-[1160px] px-5 pb-5 pt-9 md:px-10 md:pt-12">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-[#62dce8]">Your workspace</p><h1 className="frontier-3d-type text-[32px] font-semibold tracking-[-.045em] md:text-[38px]">Ideas into apps.</h1><p className="mt-2 text-sm text-[#9aacc8]">A little progress adds up. What are you making today?</p></div>
             <button onClick={() => setShowNew(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0ea5c6] px-4 text-sm font-medium text-white shadow-sm transition hover:bg-[#087e9d]"><Plus size={17} /> New project</button>
