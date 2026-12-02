@@ -45,7 +45,9 @@ function sceneData(){
    const wx=x-w/2+.21+cellW*(col+.5), wy=y-h/2+.36+cellH*(r+.5);
    const lit=((r*7+col*11+i*5)%13)<3;
    const glass:[number,number,number]=lit?[.24,.19,.12]:((r+col+i)%5===0?[.095,.145,.19]:[.012,.025,.042]);
-   box(d,wx,wy,z+depth/2+.018,cellW*.76,cellH*.68,.045,glass);\n   if((r*3+col+i)%4===0) box(d,wx-cellW*.22,wy,z+depth/2+.052,cellW*.10,cellH*.58,.018,[.19,.25,.31]);\n   if((r+col*2+i)%7===0) box(d,wx,wy+cellH*.25,z+depth/2+.054,cellW*.58,.018,.02,[.12,.17,.22]);
+   box(d,wx,wy,z+depth/2+.018,cellW*.76,cellH*.68,.045,glass);
+   if((r*3+col+i)%4===0) box(d,wx-cellW*.22,wy,z+depth/2+.052,cellW*.10,cellH*.58,.018,[.19,.25,.31]);
+   if((r+col*2+i)%7===0) box(d,wx,wy+cellH*.25,z+depth/2+.054,cellW*.58,.018,.02,[.12,.17,.22]);
    box(d,wx-cellW*.39,wy,z+depth/2+.052,.035,cellH*.72,.055,[.09,.11,.14]);
    box(d,wx+cellW*.39,wy,z+depth/2+.052,.035,cellH*.72,.055,[.09,.11,.14]);
    box(d,wx,wy-cellH*.38,z+depth/2+.052,cellW*.82,.035,.055,[.09,.11,.14]);
