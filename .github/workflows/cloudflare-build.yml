@@ -1,9 +1,6 @@
 name: Cloudflare Container compatibility build
 
 on:
-  push:
-    branches:
-      - "cloudflare/**"
   pull_request:
     paths:
       - "src/**"
@@ -13,12 +10,13 @@ on:
       - "package-lock.json"
       - "wrangler.jsonc"
       - ".github/workflows/cloudflare-build.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-build-${{ github.ref }}
+  group: cloudflare-build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,29 +33,34 @@ jobs:
         run: docker build --platform linux/amd64 -t frontier-ai-app-factory:ci .
       - name: Validate Worker bundle without deploying
         run: npx --yes wrangler@latest deploy --dry-run --outdir .cloudflare-dry-run
-      - name: Smoke test Worker and Container locally
+      - name: Smoke test the standalone Next.js container
         shell: bash
         run: |
           set -euo pipefail
-          log_file="$(mktemp)"
-          npx --yes wrangler@latest dev --local --ip 127.0.0.1 --port 8787 >"$log_file" 2>&1 &
-          wrangler_pid=$!
+          docker run --detach --rm \
+            --name frontier-container-smoke \
+            --publish 127.0.0.1:3000:3000 \
+            --env NODE_ENV=production \
+            --env PORT=3000 \
+            --env HOSTNAME=0.0.0.0 \
+            --env DATABASE_URL='postgresql://ci:ci@127.0.0.1:5432/ci?schema=public' \
+            --env APP_URL='http://127.0.0.1:3000' \
+            frontier-ai-app-factory:ci
           cleanup() {
-            kill "$wrangler_pid" 2>/dev/null || true
-            wait "$wrangler_pid" 2>/dev/null || true
+            docker stop frontier-container-smoke >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
-          for attempt in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:8787/api/health > /tmp/frontier-health.json 2>/dev/null; then
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/frontier-health.json 2>/dev/null; then
               cat /tmp/frontier-health.json
               grep -q '"status":"ok"' /tmp/frontier-health.json
               exit 0
             fi
-            if ! kill -0 "$wrangler_pid" 2>/dev/null; then
-              cat "$log_file"
+            if [ "$(docker inspect -f '{{.State.Running}}' frontier-container-smoke 2>/dev/null || true)" != "true" ]; then
+              docker logs frontier-container-smoke || true
               exit 1
             fi
             sleep 2
           done
-          cat "$log_file"
+          docker logs frontier-container-smoke
           exit 1
