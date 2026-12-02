@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { createSessionToken, hashSessionToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/auth-core";
+import { createSessionToken, hashSessionToken, isSameOrigin, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/auth-core";
 
 export { hasRole } from "@/lib/auth-core";
 
@@ -45,13 +45,5 @@ export async function getCurrentUser() {
   return session.user;
 }
 
-export function isSameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  try {
-    const expected = new URL(process.env.APP_URL ?? request.url).origin;
-    return new URL(origin).origin === expected;
-  } catch {
-    return false;
-  }
-}
+
+export { isSameOrigin };
