@@ -73,7 +73,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void
   }
 
   return (
-    <main className="frontier-grid relative grid min-h-screen overflow-hidden bg-[#070b16] text-[#e8f4ff] lg:grid-cols-[1.05fr_.95fr]">
+    <main className="frontier-grid frontier-app-shell relative grid min-h-screen overflow-hidden bg-[#070b16] text-[#e8f4ff] lg:grid-cols-[1.05fr_.95fr]">
       <section className="relative hidden overflow-hidden bg-[#081425] p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -right-36 -top-20 h-[560px] w-[560px] rounded-full border border-[#344560]" />
         <div className="absolute -right-8 top-8 h-[300px] w-[300px] rounded-full border border-[#344560]" />
@@ -82,7 +82,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#344560] bg-[#101a2d]/5 px-3 py-1.5 text-xs text-emerald-50">
             <Sparkles size={14} /> Your idea, in motion
           </div>
-          <h1 className="text-5xl font-medium leading-[1.07] tracking-[-.05em] xl:text-6xl">Build what&apos;s next. <span className="text-emerald-100/60">One thought at a time.</span></h1>
+          <h1 className="frontier-3d-type text-5xl font-medium leading-[1.07] tracking-[-.05em] xl:text-6xl">Build what&apos;s next. <span className="text-emerald-100/60">One thought at a time.</span></h1>
           <p className="mt-6 max-w-md text-base leading-7 text-[#a8bad4]">A focused workspace to turn product ideas into real, editable software.</p>
         </div>
         <p className="text-xs text-[#8297b6]">A calmer way to build with AI.</p>
@@ -199,7 +199,7 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
   }, []);
 
   return (
-    <div className="flex min-h-screen">
+    <div className="frontier-app-shell flex min-h-screen">
       <AppSidebar user={user} onSignOut={onSignOut} />
       <main className="min-w-0 flex-1">
         <header className="flex h-[68px] items-center justify-between border-b border-[#263650] bg-[#0b1425] px-5 md:px-10">
@@ -213,7 +213,7 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
 
         <div className="mx-auto max-w-[1160px] px-5 pb-12 pt-9 md:px-10 md:pt-12">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-[#62dce8]">Your workspace</p><h1 className="text-[32px] font-semibold tracking-[-.045em] md:text-[38px]">Ideas into apps.</h1><p className="mt-2 text-sm text-[#9aacc8]">A little progress adds up. What are you making today?</p></div>
+            <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-[#62dce8]">Your workspace</p><h1 className="frontier-3d-type text-[32px] font-semibold tracking-[-.045em] md:text-[38px]">Ideas into apps.</h1><p className="mt-2 text-sm text-[#9aacc8]">A little progress adds up. What are you making today?</p></div>
             <button onClick={() => setShowNew(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0ea5c6] px-4 text-sm font-medium text-white shadow-sm transition hover:bg-[#087e9d]"><Plus size={17} /> New project</button>
           </div>
           <div className="mt-9 grid gap-3 sm:grid-cols-3">
