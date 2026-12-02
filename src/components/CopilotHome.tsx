@@ -40,7 +40,7 @@ export default function CopilotHome() {
       const id = await createProject(projectName, brief);
       router.push(`/projects/${id}?ai=build&prompt=${encodeURIComponent(brief)}`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Non è stato possibile avviare la creazione dell'app.");
+      setError(reason instanceof Error ? reason.message : "Non è stato possibile avviare la creazione dell&apos;app.");
       setBusy(false);
     }
   }
@@ -50,7 +50,7 @@ export default function CopilotHome() {
       <header className="z-20 flex shrink-0 flex-col gap-3 border-b border-white/[.08] bg-[#0b1425] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#62e9f4] to-[#8b5cf6] text-[#08111c]"><Sparkles size={18} /></span>
-          <div><p className="text-sm font-semibold tracking-wide">FRONTIER COPILOT</p><p className="text-[10px] text-[#91a5c2]">Scegli come vuoi usare l'intelligenza artificiale</p></div>
+          <div><p className="text-sm font-semibold tracking-wide">FRONTIER COPILOT</p><p className="text-[10px] text-[#91a5c2]">Scegli come vuoi usare l&apos;intelligenza artificiale</p></div>
         </div>
         <nav className="grid grid-cols-2 gap-1 rounded-xl border border-[#263650] bg-[#101a2d] p-1" aria-label="Modalità Copilot">
           <button type="button" onClick={() => setMode("build")} aria-pressed={mode === "build"} className={`flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${mode === "build" ? "bg-[#183449] text-[#7cecf4] shadow-sm" : "text-[#91a5c2] hover:text-white"}`}><Code2 size={15} /> Build App</button>
@@ -65,7 +65,7 @@ export default function CopilotHome() {
               <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-[#62e9f4]/20 bg-[#10283a] text-[#62e9f4] shadow-[0_0_70px_rgba(98,233,244,.10)]"><Code2 size={27} /></div>
               <p className="mt-6 text-center text-[10px] font-bold uppercase tracking-[.22em] text-[#62e9f4]">FRONTIER APP BUILDER</p>
               <h1 className="mt-3 text-center text-3xl font-semibold tracking-[-.05em] sm:text-5xl">Costruiamo la tua app.</h1>
-              <p className="mx-auto mt-4 max-w-lg text-center text-sm leading-6 text-[#91a5c2]">Descrivi cosa vuoi realizzare. FRONTIER creerà un progetto, genererà il codice, tenterà la compilazione e aprirà l'editor con anteprima e cronologia dei checkpoint.</p>
+              <p className="mx-auto mt-4 max-w-lg text-center text-sm leading-6 text-[#91a5c2]">Descrivi cosa vuoi realizzare. FRONTIER creerà un progetto, genererà il codice, tenterà la compilazione e aprirà l&apos;editor con anteprima e cronologia dei checkpoint.</p>
 
               <form onSubmit={startBuild} className="mt-9 rounded-2xl border border-[#263650] bg-[#101a2d] p-3 shadow-[0_24px_80px_rgba(0,0,0,.25)] sm:p-5">
                 <label className="block text-xs font-medium text-[#c8d5e8]">Nome progetto <span className="font-normal text-[#71839e]">(facoltativo)</span>
