@@ -7,7 +7,6 @@ import {
   Check,
   ChevronRight,
   CircleHelp,
-  Command,
   FolderKanban,
   LogOut,
   Plus,
@@ -39,11 +38,11 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 function Logo({ small = false }: { small?: boolean }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className={`${small ? "h-8 w-8" : "h-10 w-10"} grid place-items-center rounded-xl bg-[#0ea5c6] text-white`}>
-        <Command size={small ? 17 : 20} strokeWidth={2.2} />
+    <div className={`frontier-logo-lockup flex items-center ${small ? "gap-0" : "gap-3"}`}>
+      <div className={`frontier-monogram-wrap ${small ? "frontier-monogram-small" : ""}`} aria-hidden="true">
+        <span className="frontier-monogram">F</span>
       </div>
-      {!small && <span className="frontier-brand" aria-label="FRONTIER">frontier<span>/</span></span>}
+      {!small && <span className="frontier-brand" aria-label="FRONTIER">FRONTIER</span>}
     </div>
   );
 }
@@ -220,7 +219,7 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
       <AppSidebar user={user} onSignOut={onSignOut} />
       <main className="min-w-0 flex-1">
         <header className="flex h-[68px] items-center justify-between border-b border-[#263650] bg-[#0b1425] px-5 md:px-10">
-          <div className="flex items-center gap-3 md:hidden"><Logo small /><span className="text-sm font-semibold">frontier/</span></div>
+          <div className="flex items-center gap-2 md:hidden"><Logo small /></div>
           <div className="hidden text-sm text-[#91a5c2] md:block">Workspace <span className="px-1.5 text-[#c2c9c4]">/</span><span className="font-medium text-[#d7e8ff]">My projects</span></div>
           <div className="flex items-center gap-2">
             <button onClick={onSignOut} className="rounded-lg p-2 text-[#9aacc8] hover:bg-[#f0f3ef] md:hidden" title="Sign out"><LogOut size={17} /></button>
