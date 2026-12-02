@@ -1,6 +1,6 @@
 # FRONTIER — Cloudflare Workers migration without Containers
 
-Status: candidate implementation; production acceptance remains blocked on account resources and staging validation (2026-12-02)
+Status: Hyperdrive runtime fix committed; CI revalidation pending; production acceptance remains blocked on account resources and staging validation (2026-12-02)
 Branch: `cloudflare/workers-no-containers`
 Base: PR #8 feature head `bdc28ea1cfb7d153e0fcffc26cd61a4bc6e88637`
 
