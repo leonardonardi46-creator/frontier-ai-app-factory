@@ -602,3 +602,44 @@ html[data-frontier-disable-hover="true"] .frontier-app-shell button:hover,
 html[data-frontier-disable-hover="true"] .frontier-grid button:hover { transform:none !important; filter:none !important; box-shadow:none !important; }
 html[data-frontier-compact="true"] .frontier-app-shell [class*="rounded-xl"][class*="border"],
 html[data-frontier-compact="true"] .frontier-app-shell [class*="rounded-2xl"][class*="border"] { padding:.7rem !important; }
+
+
+/* Final visual polish: dimensional type without luminous halos; clean monogram and calmer controls. */
+.frontier-3d-type, h1.frontier-3d-type, .frontier-3d-type h1,
+h1, h2, h3, h4, .frontier-metal-title, .frontier-metal-heading,
+.frontier-brand, .frontier-wordmark,
+.frontier-auth-screen h1, .frontier-auth-screen h2,
+.frontier-auth-hero h1, .frontier-auth-panel h2 {
+  filter: none !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #aebbc4,
+    0 3px 0 #647582, 0 4px 0 #34434e, 0 6px 0 #17212a,
+    0 8px 5px rgba(0,0,0,.72) !important;
+}
+.frontier-brand, .frontier-wordmark {
+  text-shadow: 0 1px 0 rgba(255,255,255,.62), 0 2px 0 #c58ca5,
+    0 3px 0 #805b7d, 0 4px 0 #46516d, 0 6px 0 #182a49,
+    0 8px 4px rgba(0,0,0,.68) !important;
+}
+.frontier-monogram-wrap {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.48),
+    inset 0 -5px 12px rgba(0,0,0,.58), 0 4px 0 #101b35,
+    0 7px 15px rgba(0,0,0,.55) !important;
+}
+.frontier-monogram-wrap::before,
+.frontier-monogram-wrap::after { display:none !important; }
+.frontier-monogram {
+  filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 0 #9c7890)
+    drop-shadow(0 4px 0 #45536d) drop-shadow(0 6px 5px rgba(0,0,0,.82)) !important;
+}
+html[data-frontier-reduce-transparency="true"] .frontier-app-shell aside,
+html[data-frontier-reduce-transparency="true"] .frontier-app-shell header,
+html[data-frontier-reduce-transparency="true"] .frontier-app-shell [class*="bg-"],
+html[data-frontier-reduce-transparency="true"] .frontier-app-shell [class*="rounded-xl"][class*="border"],
+html[data-frontier-reduce-transparency="true"] .frontier-app-shell [class*="rounded-2xl"][class*="border"] {
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+html[data-frontier-reduce-transparency="true"] .frontier-app-shell aside,
+html[data-frontier-reduce-transparency="true"] .frontier-app-shell header {
+  background:#080808 !important;
+}
