@@ -17,12 +17,12 @@
       "head_sampling_rate": 0.1
     }
   },
-  // Replace this placeholder with the verified Hyperdrive configuration ID before deployment.
+  // Verified Cloudflare Hyperdrive configuration for the Neon production database.
   // Local Wrangler tests use CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000-0000-0000-0000-000000000000"
+      "id": "8f3435be58f040b9b2969e8892822e00"
     }
   ]
 }
