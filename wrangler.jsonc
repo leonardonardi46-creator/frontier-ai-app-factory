@@ -1,23 +1,35 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "frontier-ai-app-factory",
-  "main": ".open-next/worker.js",
+  "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-02",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": ["nodejs_compat"],
   "upload_source_maps": true,
   "workers_dev": true,
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "services": [
+  "containers": [
     {
-      "binding": "WORKER_SELF_REFERENCE",
-      "service": "frontier-ai-app-factory"
+      "class_name": "FrontierAppContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
     }
   ],
-  "images": {
-    "binding": "IMAGES"
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "FRONTIER_APP",
+        "class_name": "FrontierAppContainer"
+      }
+    ]
+  },
+  "exports": {
+    "FrontierAppContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
   },
   "observability": {
     "enabled": true
