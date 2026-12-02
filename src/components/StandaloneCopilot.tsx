@@ -75,10 +75,30 @@ export default function StandaloneCopilot() {
     void fetch(`/api/ai/conversations/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
   async function persistThread(thread: Thread) {
-    const response = await fetch("/api/ai/conversations", {
-      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...thread, messages: thread.messages.slice(-40) }),
-    });
-    if (!response.ok) throw new Error("Impossibile salvare la conversazione nell'account.");
+    let lastError = "Errore di rete";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const response = await fetch("/api/ai/conversations", {
+          method: "PUT",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...thread, messages: thread.messages.slice(-40) }),
+        });
+        if (response.ok) return;
+        const payload = await response.json().catch(() => null) as { error?: string } | null;
+        lastError = `Salvataggio cloud fallito (HTTP ${response.status}): ${payload?.error || response.statusText || "Errore del server"}`;
+        // Retry only transient server failures. Auth and validation errors
+        // should be surfaced immediately instead of sending duplicate writes.
+        if (response.status < 500 || attempt === 2) throw new Error(lastError);
+      } catch (reason) {
+        if (reason instanceof Error && reason.message.startsWith("Salvataggio cloud fallito")) throw reason;
+        lastError = reason instanceof Error ? reason.message : "Errore di rete";
+        if (attempt === 2) throw new Error(`Salvataggio cloud non riuscito dopo 3 tentativi: ${lastError}`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+    throw new Error(lastError);
   }
   async function send(text = input) {
     const content = text.trim();
@@ -100,7 +120,10 @@ export default function StandaloneCopilot() {
       const completedThread = { ...pendingThread, messages: [...history, { role: "assistant" as const, content: result.message }], updatedAt: timestampNow() };
       setThreads((current) => current.map((thread) => thread.id === active.id ? completedThread : thread));
       try { await persistThread(completedThread); }
-      catch { setError("Risposta ricevuta, ma non salvata sul server. Controlla la connessione e riprova."); }
+      catch (reason) {
+        const detail = reason instanceof Error ? reason.message : "Errore sconosciuto";
+        setError(`Risposta ricevuta ma non salvata nel cloud. La copia locale resta disponibile. ${detail}`);
+      }
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Copilot non è riuscito a rispondere."); }
     finally { setBusy(false); }
   }
