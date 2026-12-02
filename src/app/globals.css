@@ -167,3 +167,36 @@ h1, h2, h3 { font-family: "Orbitron", "Rajdhani", sans-serif; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.frontier-city-scene {
+  position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; perspective:1100px; transform-style:preserve-3d;
+  background:radial-gradient(ellipse at 53% 43%,rgba(87,196,255,.25),transparent 34%),linear-gradient(180deg,rgba(4,10,24,.08),rgba(3,7,17,.76));
+}
+.frontier-city-haze { position:absolute; inset:0; background:linear-gradient(90deg,rgba(3,7,17,.74),transparent 42%,rgba(3,7,17,.28)),radial-gradient(ellipse at 50% 70%,rgba(255,45,210,.16),transparent 38%); filter:blur(16px); }
+.frontier-city-tower {
+ position:absolute; bottom:-5%; width:12%; height:70%; border:1px solid rgba(93,220,255,.24);
+ background:repeating-linear-gradient(0deg,transparent 0 13px,rgba(56,224,255,.22) 14px,transparent 16px 27px),repeating-linear-gradient(90deg,rgba(8,19,43,.96) 0 13px,rgba(31,59,94,.85) 14px 15px,rgba(5,13,31,.96) 17px 27px);
+ box-shadow:inset 0 0 30px rgba(0,0,0,.8),0 0 28px rgba(35,210,255,.10); transform-style:preserve-3d;
+}
+.frontier-city-tower::before { content:""; position:absolute; top:0; right:-18px; width:18px; height:100%; transform:skewY(-28deg); transform-origin:left top; background:repeating-linear-gradient(0deg,rgba(255,49,211,.26) 0 2px,#08152d 3px 21px); border-right:1px solid rgba(255,61,216,.36); filter:drop-shadow(8px 0 12px rgba(255,45,210,.14)); }
+.frontier-city-tower::after { content:""; position:absolute; top:8%; left:18%; width:3px; height:46%; background:linear-gradient(transparent,#45edff,transparent); box-shadow:0 0 12px #38e8ff,0 0 24px rgba(56,232,255,.7); }
+.tower-a { left:-2%; height:86%; width:15%; transform:rotateY(24deg) skewY(-2deg); opacity:.92; }
+.tower-b { left:15%; height:72%; width:13%; transform:rotateY(17deg); opacity:.8; }
+.tower-c { left:31%; height:96%; width:14%; transform:rotateY(10deg); opacity:.72; }
+.tower-d { left:48%; height:62%; width:12%; transform:rotateY(-9deg); opacity:.7; }
+.tower-e { left:64%; height:83%; width:15%; transform:rotateY(-16deg); opacity:.84; }
+.tower-f { left:82%; height:100%; width:14%; transform:rotateY(-22deg); opacity:.9; }
+.tower-g { left:94%; height:68%; width:13%; transform:rotateY(-28deg); opacity:.74; }
+.frontier-flying-car {
+ position:absolute; top:34%; left:51%; width:126px; height:25px; border-radius:70% 22% 55% 40%; transform:translateX(-50%) rotate(-7deg) rotateY(-22deg);
+ background:linear-gradient(165deg,#f8caff 0%,#762e91 17%,#111a36 45%,#050a19 75%,#ff50d8 100%); border:1px solid rgba(255,126,235,.78);
+ box-shadow:0 10px 24px rgba(0,0,0,.65),0 0 22px rgba(255,52,215,.54),0 0 46px rgba(56,232,255,.18); animation:frontier-float 6s ease-in-out infinite;
+}
+.frontier-flying-car::before { content:""; position:absolute; left:27%; top:-12px; width:48%; height:19px; border-radius:90% 90% 18% 18%; transform:skewX(-18deg); background:linear-gradient(160deg,rgba(211,250,255,.92),rgba(41,104,151,.55) 40%,rgba(8,16,35,.95) 75%); border:1px solid rgba(112,229,255,.68); }
+.frontier-flying-car::after { content:""; position:absolute; right:8%; bottom:3px; width:22px; height:3px; border-radius:50%; background:#ff56dd; box-shadow:0 0 12px 4px rgba(255,56,215,.72); }
+.frontier-flying-car span { position:absolute; left:12%; bottom:-8px; width:72%; height:4px; background:linear-gradient(90deg,transparent,#39eaff,transparent); filter:blur(3px); }
+.frontier-city-floor { position:absolute; left:-25%; right:-25%; bottom:-52%; height:70%; background-image:linear-gradient(rgba(49,220,255,.26) 1px,transparent 1px),linear-gradient(90deg,rgba(49,220,255,.26) 1px,transparent 1px); background-size:48px 48px; transform:rotateX(68deg); transform-origin:top center; mask-image:linear-gradient(to bottom,black,transparent 75%); }
+.frontier-city-scene + * { position:relative; z-index:1; }
+.frontier-city-scene ~ * { position:relative; z-index:1; }
+.frontier-app-shell > .frontier-city-scene ~ aside,.frontier-app-shell > .frontier-city-scene ~ main { position:relative; z-index:1; }
+@media(max-width:700px){.frontier-city-tower{opacity:.38}.frontier-flying-car{transform:translateX(-50%) scale(.72) rotate(-7deg)}}
