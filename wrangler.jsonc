@@ -3,7 +3,7 @@
   "name": "frontier-ai-app-factory",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-02",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "upload_source_maps": true,
   "workers_dev": true,
   "assets": {
