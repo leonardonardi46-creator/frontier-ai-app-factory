@@ -73,7 +73,7 @@ export default function StandaloneCopilot() {
   }
 
   return (
-    <main className="flex h-[100dvh] overflow-hidden bg-[#101411] text-[#edf2ed]">
+    <main className="frontier-app-shell frontier-copilot flex h-[100dvh] overflow-hidden bg-[#101411] text-[#edf2ed]">
       {sidebarOpen && <button aria-label="Chiudi menu" className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setSidebarOpen(false)} />}
       <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-40 flex w-[286px] flex-col border-r border-white/[.08] bg-[#171d19] p-3 transition-transform md:relative md:z-10 md:translate-x-0`}>
         <div className="flex h-12 items-center justify-between px-2">
