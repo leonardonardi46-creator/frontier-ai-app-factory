@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PointerEvent, MouseEvent } from "react";
 import Link from "next/link";
 import { Lock, LockOpen, Sparkles } from "lucide-react";
@@ -196,9 +197,9 @@ export function CopilotVisibility() {
     save(positionRef.current, next);
   }
 
-  if (!available) return null;
+  if (!available || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       ref={elementRef}
       onPointerDown={onPointerDown}
@@ -238,6 +239,7 @@ export function CopilotVisibility() {
       >
         {locked ? <Lock size={14} /> : <LockOpen size={14} />}
       </button>
-    </div>
+    </div>,
+    document.body,
   );
 }
