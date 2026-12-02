@@ -5,6 +5,14 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTs,
   {
+    files: ["cloudflare/**/*.js"],
+    languageOptions: {
+      globals: {
+        scheduler: "readonly",
+      },
+    },
+  },
+  {
     ignores: [".next/**", "node_modules/**", "coverage/**"],
   },
 ];
