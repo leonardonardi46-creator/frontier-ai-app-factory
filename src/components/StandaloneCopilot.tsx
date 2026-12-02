@@ -42,7 +42,7 @@ export default function StandaloneCopilot() {
       } else if (restored.length) {
         setThreads(restored); setActiveId(restored[0].id);
         await Promise.all(restored.map((thread) => fetch("/api/ai/conversations", {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(thread),
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...thread, messages: thread.messages.slice(-40) }),
         })));
       } else {
         const first = newThread(); setThreads([first]); setActiveId(first.id);

@@ -11,7 +11,7 @@ const conversationSchema = z.object({
   title: z.string().trim().min(1).max(100),
   messages: z.array(z.object({
     role: z.enum(["user", "assistant"]),
-    content: z.string().trim().min(1).max(8000),
+    content: z.string().trim().min(1).max(40000),
   }).strict()).max(40),
 }).strict();
 
