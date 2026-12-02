@@ -16,7 +16,29 @@ function box(out:number[],x:number,y:number,z:number,w:number,h:number,d:number,
  for(const face of faces)for(const i of order){const p=face[i];out.push(p[0],p[1],p[2],c[0],c[1],c[2],pivot[0],pivot[1],pivot[2],animated?1:0);}
 }
 function line(out:number[],a:[number,number,number],b:[number,number,number],c:[number,number,number]){
- for(const p of [a,b])out.push(p[0],p[1],p[2],c[0],c[1],c[2],0,0,0,0);
+ const dx=Math.abs(b[0]-a[0]), dz=Math.abs(b[2]-a[2]);
+ box(out,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,Math.max(dx,.018),.018,Math.max(dz,.018),c);
+}
+function triangle(out:number[],a:[number,number,number],b:[number,number,number],c:[number,number,number],color:[number,number,number],pivot:[number,number,number],animated:boolean){
+ for(const p of [a,b,c])out.push(p[0],p[1],p[2],color[0],color[1],color[2],pivot[0],pivot[1],pivot[2],animated?1:0);
+}
+function flyingCraft(out:number[],cx:number,cy:number,cz:number,scale:number,pivot:[number,number,number]){
+ const P=(x:number,y:number,z:number):[number,number,number]=>[cx+x*scale,cy+y*scale,cz+z*scale];
+ const nose=P(0,0,1.8),tail=P(0,0,-1.15),left=P(-1.9,0,-.55),right=P(1.9,0,-.55),top=P(0,.34,-.05),bottom=P(0,-.2,-.05);
+ const hull:[number,number,number][]=[[.18,.035,.28],[.48,.08,.42],[.12,.66,.92],[.95,.16,.32]];
+ triangle(out,nose,left,top,[.32,.08,.34],pivot,true);
+ triangle(out,nose,top,right,[.48,.10,.42],pivot,true);
+ triangle(out,left,tail,top,[.12,.07,.2],pivot,true);
+ triangle(out,tail,right,top,[.2,.06,.24],pivot,true);
+ triangle(out,nose,bottom,left,[.06,.15,.25],pivot,true);
+ triangle(out,nose,right,bottom,[.08,.22,.32],pivot,true);
+ triangle(out,left,bottom,tail,[.035,.09,.16],pivot,true);
+ triangle(out,right,tail,bottom,[.035,.09,.16],pivot,true);
+ triangle(out,top,P(-.36,.18,.1),P(.36,.18,.1),[.08,.52,.7],pivot,true);
+ // Swept neon wings and engine nacelles.
+ box(out,cx-1.05*scale,cy-.02*scale,cz-.48*scale,.95*scale,.045*scale,.42*scale,[.02,.68,.9],pivot,true);
+ box(out,cx+1.05*scale,cy-.02*scale,cz-.48*scale,.95*scale,.045*scale,.42*scale,[.02,.68,.9],pivot,true);
+ box(out,cx,cy-.13*scale,cz-1.02*scale,.52*scale,.12*scale,.24*scale,[.9,.08,.48],pivot,true);
 }
 function sceneData(){
  const d:number[]=[];
@@ -33,13 +55,9 @@ function sceneData(){
   box(d,x,y+h/2+.18,z,w*.64,.22,depth*.72,[.06,.65,.88]);
  });
  const p:[number,number,number]=[.45,1.65,2.5];
- box(d,...p,2.65,.24,1.18,[.19,.08,.28],p,true);
- box(d,.45,1.82,2.48,1.18,.38,.72,[.15,.42,.58],p,true);
- box(d,.45,1.69,3.12,1.72,.045,.035,[.98,.16,.68],p,true);
- box(d,-.82,1.55,2.45,.42,.06,.65,[.02,.7,.95],p,true);
- box(d,1.72,1.55,2.45,.42,.06,.65,[.02,.7,.95],p,true);
+ flyingCraft(d,p[0],p[1],p[2],.78,p);
  const p2:[number,number,number]=[-5,3,-1],p3:[number,number,number]=[7,4,-2];
- box(d,...p2,.85,.11,.36,[.12,.48,.68],p2,true);box(d,...p3,.68,.09,.3,[.65,.13,.48],p3,true);
+ flyingCraft(d,p2[0],p2[1],p2[2],.25,p2);flyingCraft(d,p3[0],p3[1],p3[2],.20,p3);
  for(let i=-20;i<=20;i++){line(d,[-18,-5.7,i*.8],[18,-5.7,i*.8],[.035,.25,.38]);line(d,[i*.8,-5.7,-16],[i*.8,-5.7,16],[.035,.25,.38]);}
  for(let i=0;i<42;i++){const x=-12+(i%14)*1.85,y=-3+Math.floor(i/14)*2.2,z=-8-(i%4)*1.2;box(d,x,y,z,.035,1.25,.04,i%3?[.02,.55,.82]:[.8,.08,.5]);}
  return new Float32Array(d);
