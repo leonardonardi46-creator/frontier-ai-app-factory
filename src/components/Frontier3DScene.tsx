@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-const vertexShader = "#version 300 es\nin vec3 aPosition; in vec3 aColor; in vec3 aPivot; in float aAnimated; uniform mat4 uProjection; uniform mat4 uView; uniform float uTime; out vec3 vColor; out float vDepth;\nvoid main(){ vec3 p=aPosition; if(aAnimated>0.5){ float a=sin(uTime*.42)*.13; vec3 q=p-aPivot; p=vec3(q.x*cos(a)-q.z*sin(a),q.y+sin(uTime*1.25)*.20,q.x*sin(a)+q.z*cos(a))+aPivot; } vec4 v=uView*vec4(p,1.); gl_Position=uProjection*v; vDepth=clamp((-v.z-7.)/34.,0.,1.); vColor=aColor; }";
-const fragmentShader = "#version 300 es\nprecision highp float; in vec3 vColor; in float vDepth; out vec4 outColor; void main(){ float fog=smoothstep(.08,.95,vDepth); vec3 c=mix(vColor,vec3(.035,.065,.13),fog*.76); outColor=vec4(c,1.); }";
+const vertexShader = "#version 300 es\nin vec3 aPosition; in vec3 aColor; in vec3 aPivot; in float aAnimated; uniform mat4 uProjection; uniform mat4 uView; uniform float uTime; out vec3 vColor; out float vDepth; out vec3 vWorld;\nvoid main(){ vec3 p=aPosition; if(aAnimated>0.5){ float a=sin(uTime*.42)*.13; vec3 q=p-aPivot; p=vec3(q.x*cos(a)-q.z*sin(a),q.y+sin(uTime*1.25)*.20,q.x*sin(a)+q.z*cos(a))+aPivot; } vWorld=p; vec4 v=uView*vec4(p,1.); gl_Position=uProjection*v; vDepth=clamp((-v.z-7.)/34.,0.,1.); vColor=aColor; }";
+const fragmentShader = "#version 300 es\nprecision highp float; in vec3 vColor; in float vDepth; in vec3 vWorld; uniform float uTime; out vec4 outColor; void main(){ float fog=smoothstep(.08,.95,vDepth); vec3 c=mix(vColor,vec3(.018,.035,.075),fog*.78); float t=uTime; vec3 lightPos=vec3(sin(t*.317+sin(t*.071)*1.73)*10.0,3.8+sin(t*.463+cos(t*.113))*4.8,cos(t*.239+sin(t*.053)*1.91)*8.0); float radius=length(vWorld-lightPos); float core=exp(-radius*radius*.42); float spill=exp(-radius*radius*.055); float movingWash=exp(-dot(vWorld.xz-lightPos.xz,vWorld.xz-lightPos.xz)*.095)*exp(-abs(vWorld.y-lightPos.y)*.115); float flicker=.88+.12*sin(t*8.7+vWorld.x*1.7+vWorld.z*.8); c+=vec3(.04,1.0,.13)*(core*1.15+spill*.28+movingWash*.20)*flicker; float streak=exp(-pow(length(vWorld.xz-lightPos.xz)*.62,2.0))*exp(-abs(vWorld.y-lightPos.y)*.055); c+=vec3(.025,.72,.10)*streak*.32; outColor=vec4(c,1.); }";
 
 function projection(fov:number,aspect:number,near:number,far:number){
  const f=1/Math.tan(fov/2),nf=1/(near-far);
@@ -47,6 +47,18 @@ function sceneData(){
   const [x,y,z,w,h,depth]=t;
   const base:[number,number,number]=i%3===0?[.025,.075,.15]:i%3===1?[.055,.055,.13]:[.025,.11,.19];
   box(d,x,y,z,w,h,depth,base);
+  // Architectural facade: recessed glazing, structural corner piers and floor slabs.
+  for(const side of [-1,1]){
+   box(d,x+side*(w/2-.055),y,z+depth/2+.055,.10,h,.10,[.12,.22,.34]);
+   box(d,x+side*(w/2-.055),y,z-depth/2-.055,.10,h,.10,[.08,.15,.25]);
+  }
+  for(let floor=1;floor<Math.floor(h/2.5);floor++){
+   const yy=y-h/2+floor*2.5;
+   box(d,x,yy,z,w+.10,.075,depth+.10,[.12,.23,.34]);
+  }
+  // Rooftop mechanical penthouse and antenna mast vary by building.
+  box(d,x,y+h/2+.32,z,w*.34,.48,depth*.38,[.055,.12,.21]);
+  box(d,x+w*.16,y+h/2+.88,z,.055,.72,.055,[.08,.62,.82]);
   for(let r=0;r<Math.floor(h/.82);r++)for(let c=0;c<Math.floor(w/.48);c++){
    const lit=((r*7+c*11+i*5)%9)<3,neon=(c+i)%7===0;
    const color:[number,number,number]=neon?[.03,.72,.95]:lit?(i%2?[.75,.12,.58]:[.08,.56,.78]):[.04,.18,.29];
