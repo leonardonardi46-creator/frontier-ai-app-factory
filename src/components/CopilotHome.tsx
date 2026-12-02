@@ -85,7 +85,7 @@ export default function CopilotHome() {
               </form>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-white/[.07] bg-white/[.025] p-3"><p className="text-xs font-semibold text-[#dce7f5]">Generazione codice</p><p className="mt-1 text-[10px] leading-4 text-[#8293aa]">Il modello crea o aggiorna i file dell'app.</p></div>
+                <div className="rounded-xl border border-white/[.07] bg-white/[.025] p-3"><p className="text-xs font-semibold text-[#dce7f5]">Generazione codice</p><p className="mt-1 text-[10px] leading-4 text-[#8293aa]">Il modello crea o aggiorna i file dell&apos;app.</p></div>
                 <div className="rounded-xl border border-white/[.07] bg-white/[.025] p-3"><p className="text-xs font-semibold text-[#dce7f5]">Compilazione</p><p className="mt-1 text-[10px] leading-4 text-[#8293aa]">FRONTIER verifica la build e tenta la correzione degli errori.</p></div>
                 <div className="rounded-xl border border-white/[.07] bg-white/[.025] p-3"><p className="text-xs font-semibold text-[#dce7f5]">Checkpoint</p><p className="mt-1 text-[10px] leading-4 text-[#8293aa]">Le modifiche generate vengono salvate nella cronologia del progetto.</p></div>
               </div>
