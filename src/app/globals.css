@@ -328,3 +328,39 @@ h2, h3, .frontier-metal-heading {
     -webkit-text-fill-color:CanvasText;background:none;filter:none;
   }
 }
+
+
+/* FRONTIER wordmark: GTA-inspired sunset gradient, crisp 3D extrusion, no neon halo. */
+.frontier-brand, .frontier-wordmark {
+  font-family: "Orbitron", "Arial Black", sans-serif !important;
+  font-size: clamp(1.55rem, 2.4vw, 2rem) !important;
+  line-height: 1;
+  font-weight: 900 !important;
+  letter-spacing: -.075em !important;
+  background: linear-gradient(180deg,
+    #fff7f1 0%, #ffd5c8 13%, #ff9aab 28%,
+    #e9a1d4 43%, #a9c8ef 59%, #83e4ec 76%,
+    #f7c5e0 89%, #fff4ed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: none !important;
+  text-shadow: none !important;
+  transform: perspective(700px) rotateX(10deg) translateZ(0);
+  -webkit-text-stroke: .35px rgba(255,235,239,.38);
+  paint-order: stroke fill;
+}
+.frontier-brand > span, .frontier-wordmark > span {
+  background: linear-gradient(180deg,#fff1ed 0%,#ffb3cb 38%,#b5e5f4 75%,#fff0ec 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.frontier-brand {
+  text-shadow: 0 1px 0 rgba(255,255,255,.62), 0 2px 0 #b96f91,
+    0 3px 0 #754b78, 0 4px 0 #283e63, 0 6px 0 rgba(8,15,36,.95),
+    0 8px 3px rgba(0,0,0,.58) !important;
+}
+@media(max-width:700px) {
+  .frontier-brand, .frontier-wordmark { font-size:1.72rem !important; }
+}
