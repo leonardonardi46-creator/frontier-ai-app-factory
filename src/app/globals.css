@@ -222,3 +222,16 @@ body>div,body>main,body>section{position:relative;z-index:1}
 .frontier-auth-hero h1{max-width:680px}
 @media(max-width:1023px){.frontier-auth-panel>div{transform:none;padding:26px 22px}}
 @media(prefers-reduced-motion:no-preference){.frontier-auth-panel>div{animation:frontier-panel-hover 8s ease-in-out infinite}@keyframes frontier-panel-hover{0%,100%{transform:perspective(1100px) rotateY(-2deg) translateY(0)}50%{transform:perspective(1100px) rotateY(1deg) translateY(-7px)}}}
+
+/* Login must not paint an opaque app-shell over the shared WebGL canvas. */
+.frontier-auth-screen.frontier-app-shell{background:transparent!important;isolation:isolate}
+.frontier-auth-screen .frontier-auth-hero{background:linear-gradient(90deg,rgba(3,8,20,.20),rgba(4,12,28,.08))!important}
+.frontier-auth-screen .frontier-auth-panel{background:linear-gradient(135deg,rgba(4,10,23,.34),rgba(8,13,31,.22))!important;backdrop-filter:blur(3px)}
+.frontier-auth-screen .frontier-auth-panel>div{background:linear-gradient(145deg,rgba(8,23,47,.70),rgba(8,10,29,.62))}
+.frontier-3d-canvas{z-index:0!important}
+body>div{position:relative;z-index:1}
+@media(max-width:1023px){
+ .frontier-auth-screen.frontier-app-shell{background:transparent!important}
+ .frontier-auth-screen .frontier-auth-panel{background:linear-gradient(180deg,rgba(4,10,23,.24),rgba(8,13,31,.40))!important}
+ .frontier-auth-screen .frontier-auth-panel>div{background:linear-gradient(145deg,rgba(8,23,47,.76),rgba(8,10,29,.68))}
+}
