@@ -162,3 +162,7 @@ vite.config.ts.timestamp-*
 
 # Local Cloudflare Worker variables (never commit secrets)
 .dev.vars
+
+public/esbuild.wasm
+
+public/frontier-preview-runtime.js

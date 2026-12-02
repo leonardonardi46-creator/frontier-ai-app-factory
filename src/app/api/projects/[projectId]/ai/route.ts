@@ -4,7 +4,7 @@ import { loadAttachments } from "@/lib/ai/attachments";
 import { AIProviderError, createAIProvider, isOllamaAvailable } from "@/lib/ai/provider";
 import { db } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
-import { compilePreview, PreviewCompileError } from "@/lib/preview";
+import { validatePreviewSource, PreviewCompileError } from "@/lib/preview";
 import { generateSchema } from "@/lib/schemas";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
@@ -70,7 +70,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
     }
     try {
-      await compilePreview(code);
+      validatePreviewSource(code);
     } catch (error) {
       if (!(error instanceof PreviewCompileError)) throw error;
       code = await provider.generate({
@@ -87,7 +87,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
       }
       try {
-        await compilePreview(code);
+        validatePreviewSource(code);
       } catch (repairError) {
         if (repairError instanceof PreviewCompileError) {
           return NextResponse.json(

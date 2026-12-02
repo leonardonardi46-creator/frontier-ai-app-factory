@@ -26,7 +26,9 @@
     "db:studio": "prisma studio",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare preview",
-    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "predev": "node scripts/build-preview-runtime.mjs",
+    "prebuild": "node scripts/build-preview-runtime.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -35,7 +37,6 @@
     "@tailwindcss/forms": "^0.5.10",
     "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.2",
-    "esbuild": "^0.28.1",
     "jszip": "^3.10.1",
     "lucide-react": "^0.553.0",
     "monaco-editor": "^0.52.2",
@@ -44,7 +45,9 @@
     "pg": "^8.16.3",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "zod": "^4.1.12"
+    "zod": "^4.1.12",
+    "esbuild-wasm": "0.28.2",
+    "sucrase": "^3.35.1"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.20.19",
@@ -62,6 +65,7 @@
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.3",
     "vitest": "^4.0.8",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.170.0",
+    "esbuild": "^0.28.1"
   }
 }

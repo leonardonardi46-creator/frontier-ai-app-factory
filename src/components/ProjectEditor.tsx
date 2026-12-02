@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AIChatPanel } from "@/components/AIChatPanel";
 import { PROJECT_STARTER_CODE } from "@/lib/project-template";
+import { compilePreviewInBrowser } from "@/lib/preview-client";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -224,11 +225,12 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
     setBusy(true);
     setPreviewError("");
     try {
-      const result = await api<{ javascript: string }>(`/api/projects/${projectId}/preview`, {
+      const result = await api<{ source: string }>(`/api/projects/${projectId}/preview`, {
         method: "POST",
         body: JSON.stringify({ code: source }),
       });
-      setPreviewCode(result.javascript);
+      const javascript = await compilePreviewInBrowser(result.source);
+      setPreviewCode(javascript);
       setTab("preview");
       return true;
     } catch (reason) {

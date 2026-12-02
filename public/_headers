@@ -1,2 +1,7 @@
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
+
+/esbuild.wasm
+  Cache-Control: public,max-age=3600
+/frontier-preview-runtime.js
+  Cache-Control: public,max-age=3600

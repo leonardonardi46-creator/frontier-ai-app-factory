@@ -202,7 +202,13 @@ try {
     headers: headers(cookie),
     body: JSON.stringify({ code }),
   });
-  ensure(preview.ok && (await json(preview)).javascript.includes("Integration preview"), "preview compilation failed");
+  ensure(preview.ok && (await json(preview)).source === code, "preview source validation failed");
+  const invalidPreview = await fetch(`${origin}/api/projects/${project.id}/preview`, {
+    method: "POST",
+    headers: headers(cookie),
+    body: JSON.stringify({ code: 'import x from "not-allowed"; export default function App() { return <main />; }' }),
+  });
+  ensure(invalidPreview.status === 400, "preview validation must reject external imports");
 
   const archiveResponse = await fetch(`${origin}/api/projects/${project.id}/export`, { headers: headers(cookie) });
   ensure(archiveResponse.ok && archiveResponse.headers.get("content-type")?.includes("application/zip"), "ZIP export failed");

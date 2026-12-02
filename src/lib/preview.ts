@@ -1,49 +1,20 @@
-import { build, type BuildFailure } from "esbuild";
+import { transform } from "sucrase";
 
+const forbiddenImport = /^\s*import\b|\bimport\s*\(|\bexport\s+(?:\{|\*)[\s\S]*?\s+from\s*["\x27]/m;
 
-export async function compilePreview(code: string) {
+export function validatePreviewSource(code: string) {
+  if (!code.trim()) throw new PreviewCompileError("Preview source is empty.");
+  if (code.length > 500_000) throw new PreviewCompileError("Preview source exceeds the 500 KB limit.");
+  if (!/\bexport\s+default\b/.test(code)) {
+    throw new PreviewCompileError("Preview source must contain a default-exported React component.");
+  }
+  if (forbiddenImport.test(code)) {
+    throw new PreviewCompileError("Generated previews must be self-contained and cannot import packages.");
+  }
   try {
-    const result = await build({
-      stdin: {
-        contents: `import React from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "virtual:frontier-app";\ncreateRoot(document.getElementById("root")).render(React.createElement(App));`,
-        resolveDir: process.cwd(),
-        sourcefile: "frontier-preview.tsx",
-        loader: "tsx",
-      },
-      bundle: true,
-      write: false,
-      logLevel: "silent",
-      format: "iife",
-      platform: "browser",
-      target: "es2020",
-      jsx: "automatic",
-      plugins: [{
-        name: "sandbox-entry",
-        setup(buildApi) {
-          buildApi.onResolve({ filter: /^virtual:frontier-app$/ }, () => ({
-            path: "virtual:frontier-app",
-            namespace: "frontier",
-          }));
-          buildApi.onLoad({ filter: /.*/, namespace: "frontier" }, () => ({
-            contents: code,
-            loader: "tsx",
-            resolveDir: process.cwd(),
-          }));
-          buildApi.onResolve({ filter: /.*/, namespace: "frontier" }, (args) => {
-            if (args.path === "react" || args.path.startsWith("react/")) return;
-            if (args.path === "react-dom/client") return;
-            return { errors: [{ text: `Preview dependency "${args.path}" is not available in the isolated preview.` }] };
-          });
-        },
-      }],
-    });
-    return result.outputFiles[0].text;
+    transform(code, { transforms: ["typescript", "jsx"] });
   } catch (error) {
-    if (error instanceof Error && "errors" in error) {
-      const failure = error as BuildFailure;
-      throw new PreviewCompileError(failure.errors.map((item) => item.text).join("\n"));
-    }
-    throw error;
+    throw new PreviewCompileError(error instanceof Error ? error.message : "Invalid TSX source.");
   }
 }
 
