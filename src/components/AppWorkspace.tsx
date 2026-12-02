@@ -39,7 +39,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 function Logo({ small = false }: { small?: boolean }) {
   return (
-    <div className={`frontier-logo-lockup flex items-center ${small ? "gap-0" : "gap-3"}`}>
+    <div className={`frontier-logo-lockup flex items-center ${small ? "gap-3" : "gap-4"}`}>
       <div className={`frontier-monogram-wrap ${small ? "frontier-monogram-small" : ""}`} aria-hidden="true">
         <span className="frontier-monogram">F</span>
       </div>
