@@ -5,8 +5,19 @@ import type { PointerEvent, MouseEvent } from "react";
 import Link from "next/link";
 import { Lock, LockOpen, Sparkles } from "lucide-react";
 
-const POSITION_KEY = "frontier-copilot-button-position-v1";
+// v2 intentionally starts at the original bottom-right location instead of
+// inheriting any stale coordinates saved by the earlier drag implementation.
+const POSITION_KEY = "frontier-copilot-button-position-v2";
 type Position = { x: number; y: number };
+
+function clampPosition(position: Position, width: number, height: number, element: HTMLDivElement | null): Position {
+  const elementWidth = element?.offsetWidth ?? 132;
+  const elementHeight = element?.offsetHeight ?? 40;
+  return {
+    x: Math.max(8, Math.min(position.x, width - elementWidth - 8)),
+    y: Math.max(8, Math.min(position.y, height - elementHeight - 8)),
+  };
+}
 
 export function CopilotVisibility() {
   const [available, setAvailable] = useState(false);
@@ -17,8 +28,8 @@ export function CopilotVisibility() {
   const lockedRef = useRef(false);
   const drag = useRef<{
     pointerId: number;
-    startX: number;
-    startY: number;
+    grabX: number;
+    grabY: number;
     originX: number;
     originY: number;
     moved: boolean;
@@ -53,24 +64,36 @@ export function CopilotVisibility() {
       lockedRef.current = parsed.locked === true;
       setLocked(lockedRef.current);
     } catch {
-      // Ignore invalid local preferences and use the default position.
+      // Ignore corrupt local preferences; the original bottom-right placement remains.
     }
   }, []);
 
-  function clampPosition(next: Position, viewportWidth: number, viewportHeight: number, element: HTMLDivElement | null): Position {
-    const width = element?.offsetWidth ?? 132;
-    const height = element?.offsetHeight ?? 40;
-    return {
-      x: Math.max(8, Math.min(next.x, viewportWidth - width - 8)),
-      y: Math.max(8, Math.min(next.y, viewportHeight - height - 8)),
+  useEffect(() => {
+    const onResize = () => {
+      const current = positionRef.current;
+      if (!current || !elementRef.current) return;
+      const next = clampPosition(current, window.innerWidth, window.innerHeight, elementRef.current);
+      positionRef.current = next;
+      setPosition(next);
+      const element = elementRef.current;
+      element.style.left = `${next.x}px`;
+      element.style.top = `${next.y}px`;
+      element.style.right = "auto";
+      element.style.bottom = "auto";
+      element.style.transform = "none";
+      try {
+        localStorage.setItem(POSITION_KEY, JSON.stringify({ position: next, locked: lockedRef.current }));
+      } catch {}
     };
-  }
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   function save(nextPosition: Position | null, nextLocked: boolean) {
     try {
       localStorage.setItem(POSITION_KEY, JSON.stringify({ position: nextPosition, locked: nextLocked }));
     } catch {
-      // The control remains usable if storage is unavailable.
+      // Dragging still works when local storage is unavailable.
     }
   }
 
@@ -78,67 +101,70 @@ export function CopilotVisibility() {
     if (lockedRef.current || event.button !== 0 || (event.target as HTMLElement).closest("[data-copilot-lock]")) return;
     const rect = event.currentTarget.getBoundingClientRect();
     event.preventDefault();
-    // Normalize the default bottom/right anchor before beginning a drag.
     event.currentTarget.style.left = `${rect.left}px`;
     event.currentTarget.style.top = `${rect.top}px`;
     event.currentTarget.style.right = "auto";
     event.currentTarget.style.bottom = "auto";
-    event.currentTarget.style.transform = "translate3d(0, 0, 0)";
+    event.currentTarget.style.transform = "none";
     drag.current = {
       pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
+      grabX: event.clientX - rect.left,
+      grabY: event.clientY - rect.top,
       originX: rect.left,
       originY: rect.top,
       moved: false,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture may be unavailable in an embedded browser.
+    }
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     event.preventDefault();
-    // Use the newest coalesced touch sample when the browser provides one.
-    const samples = event.nativeEvent.getCoalescedEvents?.() ?? [];
-    const sample = samples.length ? samples[samples.length - 1] : event;
-    const dx = sample.clientX - current.startX;
-    const dy = sample.clientY - current.startY;
-    if (Math.abs(dx) + Math.abs(dy) > 1.5) current.moved = true;
-    if (!current.moved) return;
-
     const next = clampPosition(
-      { x: current.originX + dx, y: current.originY + dy },
+      { x: event.clientX - current.grabX, y: event.clientY - current.grabY },
       window.innerWidth,
       window.innerHeight,
       event.currentTarget,
     );
+    if (Math.abs(next.x - current.originX) + Math.abs(next.y - current.originY) > 1) {
+      current.moved = true;
+    }
+    if (!current.moved) return;
+
+    // Apply the exact pointer-derived position immediately; no React render,
+    // stale closure, or accumulated transform is involved during the gesture.
     positionRef.current = next;
-    // Move on the compositor so the launcher tracks the finger without
-    // waiting for React or repeatedly triggering layout during the gesture.
-    const moveX = next.x - current.originX;
-    const moveY = next.y - current.originY;
-    event.currentTarget.style.transform = `translate3d(${moveX}px, ${moveY}px, 0)`;
+    event.currentTarget.style.left = `${next.x}px`;
+    event.currentTarget.style.top = `${next.y}px`;
+    event.currentTarget.style.right = "auto";
+    event.currentTarget.style.bottom = "auto";
+    event.currentTarget.style.transform = "translate3d(0,0,0)";
   }
 
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+  function finishDrag(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     if (current.moved) {
       suppressClick.current = true;
-      const rect = event.currentTarget.getBoundingClientRect();
+      const element = event.currentTarget;
+      const rect = element.getBoundingClientRect();
       const finalPosition = clampPosition(
         { x: rect.left, y: rect.top },
         window.innerWidth,
         window.innerHeight,
-        event.currentTarget,
+        element,
       );
       positionRef.current = finalPosition;
-      event.currentTarget.style.left = `${finalPosition.x}px`;
-      event.currentTarget.style.top = `${finalPosition.y}px`;
-      event.currentTarget.style.right = "auto";
-      event.currentTarget.style.bottom = "auto";
-      event.currentTarget.style.transform = "none";
+      element.style.left = `${finalPosition.x}px`;
+      element.style.top = `${finalPosition.y}px`;
+      element.style.right = "auto";
+      element.style.bottom = "auto";
+      element.style.transform = "none";
       setPosition(finalPosition);
       save(finalPosition, lockedRef.current);
     }
@@ -168,13 +194,14 @@ export function CopilotVisibility() {
       ref={elementRef}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
       style={{
         ...(position ? { left: position.x, top: position.y, right: "auto", bottom: "auto" } : {}),
         touchAction: "none",
         userSelect: "none",
         WebkitUserSelect: "none",
+        WebkitTapHighlightColor: "transparent",
       }}
       className={`fixed ${position ? "" : "bottom-5 right-5"} z-40 inline-flex h-10 items-center gap-1 rounded-full border border-[#9d8bff]/45 bg-gradient-to-r from-[#4f46e5] to-[#7c3aed] px-3 text-sm font-bold text-white shadow-[0_10px_28px_rgba(0,0,0,.38)] ${locked ? "cursor-default" : "cursor-grab active:cursor-grabbing"}`}
     >
