@@ -328,3 +328,54 @@ h2, h3, .frontier-metal-heading {
     -webkit-text-fill-color:CanvasText;background:none;filter:none;
   }
 }
+
+
+/* FRONTIER wordmark: GTA-inspired sunset chrome, dimensional extrusion, no neon halo. */
+.frontier-brand, .frontier-wordmark {
+  display:inline-block;
+  text-transform:uppercase;
+  font-family:"Orbitron","Arial Black",sans-serif!important;
+  font-weight:900!important;
+  letter-spacing:.075em!important;
+  line-height:1.15;
+  background:linear-gradient(112deg,
+    #fff4f8 0%, #ffb6d5 12%, #ff5b9e 25%, #f02e86 38%,
+    #a94bd4 52%, #6578e8 66%, #4fd8ed 82%, #e8fbff 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  color:transparent;
+  filter:none!important;
+  text-shadow:none!important;
+  transform:perspective(650px) rotateX(12deg) translateZ(0);
+  -webkit-text-stroke:.35px rgba(255,235,248,.42);
+  position:relative;
+  isolation:isolate;
+}
+.frontier-brand::after, .frontier-wordmark::after {
+  content:attr(data-wordmark);
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  color:#54245f;
+  -webkit-text-fill-color:#54245f;
+  transform:translate(0,4px);
+  text-shadow:0 1px 0 #78316f,0 2px 0 #58265f,0 3px 0 #351d4c,0 5px 0 #17152f,0 7px 5px rgba(0,0,0,.72);
+  pointer-events:none;
+}
+h1, h2, h3, .frontier-metal-title, .frontier-metal-heading,
+.frontier-3d-type, .frontier-auth-screen h1, .frontier-auth-screen h2,
+.frontier-auth-hero h1, .frontier-auth-panel h2 {
+  filter:none!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.28),0 2px 0 #58758a,0 4px 0 #263f58,0 7px 9px rgba(0,0,0,.72)!important;
+}
+.frontier-3d-type, h1.frontier-3d-type, .frontier-3d-type h1 {
+  text-shadow:0 1px 0 #b8f5ff,0 2px 0 #287d9d,0 4px 0 #174768,0 7px 10px rgba(0,0,0,.72)!important;
+}
+@media(max-width:700px){
+ .frontier-brand,.frontier-wordmark{letter-spacing:.045em!important}
+}
+@media(forced-colors:active){
+ .frontier-brand,.frontier-wordmark{-webkit-text-fill-color:CanvasText;background:none;filter:none}
+ .frontier-brand::after,.frontier-wordmark::after{display:none}
+}
