@@ -1,4 +1,8 @@
+import "react";
+import "react-dom/client";
+import "react/jsx-runtime";
 import { build, type BuildFailure } from "esbuild";
+
 
 export async function compilePreview(code: string) {
   try {
