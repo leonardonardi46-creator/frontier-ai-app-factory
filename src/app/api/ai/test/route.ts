@@ -116,9 +116,10 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model,
         messages: [{ role: "user", content: "Reply with exactly: OK" }],
-        max_tokens: 8,
+        max_tokens: 128,
         temperature: 0,
         stream: false,
+        chat_template_kwargs: { enable_thinking: false },
       }),
       signal: AbortSignal.timeout(20_000),
       cache: "no-store",
@@ -137,15 +138,17 @@ export async function POST(request: Request) {
     }
 
     const result: unknown = await response.json();
-    const message = (result as { choices?: Array<{ message?: { content?: string } }> })
-      .choices?.[0]?.message?.content;
+    const choice = (result as { choices?: Array<{ message?: { content?: string; reasoning_content?: string; reasoning?: string }; finish_reason?: string }> }).choices?.[0];
+    const message = choice?.message?.content;
     if (typeof message !== "string" || !message.trim()) {
       return NextResponse.json({
         ok: false,
         stage: "response",
         status: 502,
         model,
-        error: "NVIDIA ha risposto senza contenuto.",
+        error: "NVIDIA ha restituito una risposta senza testo finale.",
+        ...(choice?.finish_reason ? { finishReason: choice.finish_reason } : {}),
+        ...(choice?.message?.reasoning_content || choice?.message?.reasoning ? { reasoningReturned: true } : {}),
       }, { status: 502 });
     }
 
