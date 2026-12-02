@@ -235,3 +235,96 @@ body>div{position:relative;z-index:1}
  .frontier-auth-screen .frontier-auth-panel{background:linear-gradient(180deg,rgba(4,10,23,.24),rgba(8,13,31,.40))!important}
  .frontier-auth-screen .frontier-auth-panel>div{background:linear-gradient(145deg,rgba(8,23,47,.76),rgba(8,10,29,.68))}
 }
+
+/* FRONTIER metallic 3D typography system */
+:root {
+  --frontier-metal-light: #f7fdff;
+  --frontier-metal-mid: #9eb8c9;
+  --frontier-metal-deep: #42627c;
+  --frontier-metal-cyan: #7deeff;
+}
+body, button, input, textarea, select {
+  font-family: "Rajdhani", "Segoe UI", sans-serif;
+  font-weight: 600;
+  letter-spacing: .012em;
+}
+h1, h2, h3, h4, .frontier-brand, .frontier-wordmark {
+  font-family: "Orbitron", "Rajdhani", sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -.035em;
+}
+h1, .frontier-metal-title {
+  color: #eafaff;
+  background: linear-gradient(180deg,
+    #ffffff 0%, #dff9ff 13%, #91d6e9 27%, #f8fdff 39%,
+    #7997ad 53%, #e4f4fa 65%, #607f98 78%, #d9f6ff 90%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.55))
+          drop-shadow(0 2px 0 #7899ad)
+          drop-shadow(0 3px 0 #36536b)
+          drop-shadow(0 5px 0 #172f49)
+          drop-shadow(0 8px 8px rgba(0,0,0,.78))
+          drop-shadow(0 0 16px rgba(74,221,255,.24));
+}
+h2, h3, .frontier-metal-heading {
+  color: #dff8ff;
+  background: linear-gradient(180deg,#ffffff 0%,#bfeefa 25%,#718fa8 52%,#effaff 70%,#52728d 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.45))
+         drop-shadow(0 2px 0 #587b94)
+         drop-shadow(0 4px 0 #1c3852)
+         drop-shadow(0 6px 9px rgba(0,0,0,.72))
+         drop-shadow(0 0 12px rgba(52,211,255,.18));
+}
+.frontier-app-shell h1, .frontier-app-shell h2, .frontier-app-shell h3,
+.frontier-grid h1, .frontier-grid h2, .frontier-grid h3 {
+  text-wrap: balance;
+}
+.frontier-app-shell p, .frontier-app-shell label, .frontier-app-shell span,
+.frontier-grid p, .frontier-grid label {
+  font-family:"Rajdhani","Segoe UI",sans-serif;
+  font-weight:600;
+}
+.frontier-app-shell button, .frontier-grid button {
+  font-family:"Orbitron","Rajdhani",sans-serif;
+  font-size:.78rem;
+  font-weight:700;
+  letter-spacing:.025em;
+  text-shadow:0 1px 0 rgba(255,255,255,.38),0 2px 3px rgba(0,0,0,.62);
+}
+.frontier-app-shell input, .frontier-app-shell textarea, .frontier-app-shell select {
+  font-family:"Rajdhani","Segoe UI",sans-serif;
+  font-size:1.08rem;
+  font-weight:600;
+  letter-spacing:.015em;
+}
+.frontier-auth-screen h1, .frontier-auth-screen h2,
+.frontier-auth-hero h1, .frontier-auth-panel h2 {
+  filter:drop-shadow(0 1px 0 #f4fdff)
+         drop-shadow(0 2px 0 #83b4c9)
+         drop-shadow(0 4px 0 #34556e)
+         drop-shadow(0 7px 0 #142c46)
+         drop-shadow(0 12px 12px rgba(0,0,0,.88))
+         drop-shadow(0 0 24px rgba(56,224,255,.32));
+}
+.frontier-brand, .frontier-wordmark {
+  display:inline-block;
+  color:#eafaff;
+  background:linear-gradient(180deg,#fff 0%,#b8efff 22%,#688ca6 45%,#f8fdff 58%,#53728d 78%,#e8fbff 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 0 #fff) drop-shadow(0 3px 0 #56768f) drop-shadow(0 6px 0 #142e48) drop-shadow(0 9px 10px rgba(0,0,0,.8)) drop-shadow(0 0 18px rgba(52,221,255,.28));
+  transform:perspective(500px) rotateX(7deg);
+}
+@media(max-width:700px) {
+  h1,.frontier-metal-title {filter:drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 0 #587c94) drop-shadow(0 4px 0 #1c3852) drop-shadow(0 7px 8px rgba(0,0,0,.8));}
+  .frontier-app-shell button,.frontier-grid button {font-size:.72rem;letter-spacing:0}
+}
+@media(forced-colors:active) {
+  h1,h2,h3,.frontier-metal-title,.frontier-metal-heading,.frontier-brand,.frontier-wordmark {
+    -webkit-text-fill-color:CanvasText;background:none;filter:none;
+  }
+}
