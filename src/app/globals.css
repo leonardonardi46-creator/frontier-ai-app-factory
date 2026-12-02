@@ -492,3 +492,61 @@ h2, h3, .frontier-metal-heading {
   font-kerning: none;
   font-feature-settings: "kern" 0, "liga" 0;
 }
+
+
+/* Login visual correction: opaque foreground, crisp black-glass skyline. */
+.frontier-auth-screen,
+.frontier-auth-screen.frontier-app-shell {
+  background: transparent !important;
+}
+.frontier-auth-screen::before,
+.frontier-auth-screen::after,
+.frontier-auth-screen .frontier-city-scene {
+  display: none !important;
+}
+.frontier-auth-screen .frontier-auth-hero {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.frontier-auth-screen .frontier-auth-panel {
+  background: #05070b !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-left: 1px solid rgba(180,205,225,.12);
+  box-shadow: -24px 0 64px rgba(0,0,0,.62);
+}
+.frontier-auth-screen .frontier-auth-panel > div {
+  background: linear-gradient(155deg,#0b1018 0%,#070a10 58%,#05070b 100%) !important;
+  border: 1px solid rgba(178,205,226,.2) !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.82), inset 0 1px 0 rgba(255,255,255,.075) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+.frontier-auth-screen .frontier-auth-panel > div * {
+  opacity: 1;
+}
+.frontier-auth-screen .frontier-auth-panel input {
+  background: #03060b !important;
+}
+.frontier-3d-canvas {
+  background: #020306 !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+body:has(.frontier-auth-screen)::before,
+body:has(.frontier-auth-screen)::after {
+  display: none !important;
+}
+@media (max-width: 1023px) {
+  .frontier-auth-screen .frontier-auth-panel {
+    background: #05070b !important;
+    border-left: 0;
+    box-shadow: 0 -24px 70px rgba(0,0,0,.7);
+  }
+  .frontier-auth-screen .frontier-auth-panel > div {
+    background: #080c13 !important;
+  }
+}
