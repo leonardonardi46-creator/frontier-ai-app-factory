@@ -282,12 +282,18 @@ export default function AppWorkspace() {
     try {
       await request("/api/auth/logout", { method: "POST" });
       setUser(null);
+      window.dispatchEvent(new Event("frontier:auth-changed"));
     } catch (reason) {
       setAuthError(reason instanceof Error ? reason.message : "Unable to sign out");
     }
   }
 
+  function handleAuthenticated(nextUser: User) {
+    setUser(nextUser);
+    window.dispatchEvent(new Event("frontier:auth-changed"));
+  }
+
   if (loading) return <div className="grid min-h-screen place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[#d9e3dc] border-t-[#0ea5c6]" /></div>;
   if (loadError) return <main className="grid min-h-screen place-items-center p-6"><div className="max-w-sm text-center"><Logo /><h1 className="mt-5 text-lg font-semibold">Frontier is unavailable</h1><p role="alert" className="mt-2 text-sm text-[#9aacc8]">{loadError}</p><button onClick={() => window.location.reload()} className="mt-5 rounded-lg bg-[#0ea5c6] px-4 py-2 text-sm text-white">Try again</button></div></main>;
-  return user ? <Dashboard user={user} onSignOut={signOut} authError={authError} /> : <AuthScreen onAuthenticated={setUser} />;
+  return user ? <Dashboard user={user} onSignOut={signOut} authError={authError} /> : <AuthScreen onAuthenticated={handleAuthenticated} />;
 }
