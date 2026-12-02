@@ -32,9 +32,8 @@ export default function AISettings() {
   const [notice, setNotice] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
-  const [compact, setCompact] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [appearanceReady, setAppearanceReady] = useState(false);
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && localStorage.getItem("frontier-compact-ui") === "true");
+  const [reduceMotion, setReduceMotion] = useState(() => typeof window !== "undefined" && localStorage.getItem("frontier-reduce-motion") === "true");
 
   useEffect(() => {
     let active = true;
@@ -58,17 +57,11 @@ export default function AISettings() {
   }, []);
 
   useEffect(() => {
-    setCompact(localStorage.getItem("frontier-compact-ui") === "true");
-    setReduceMotion(localStorage.getItem("frontier-reduce-motion") === "true");
-    setAppearanceReady(true);
-  }, []);
-  useEffect(() => {
-    if (!appearanceReady) return;
     localStorage.setItem("frontier-compact-ui", String(compact));
     localStorage.setItem("frontier-reduce-motion", String(reduceMotion));
     document.documentElement.dataset.frontierCompact = String(compact);
     document.documentElement.dataset.frontierReduceMotion = String(reduceMotion);
-  }, [compact, reduceMotion, appearanceReady]);
+  }, [compact, reduceMotion]);
 
   const available = useMemo(() => [...new Set([...preferences.pinnedModels, ...Object.values(preferences.models).filter(Boolean)])].sort(), [preferences]);
   const catalogIds = useMemo(() => [...new Set([...models.map((m) => m.id), ...preferences.pinnedModels])].sort(), [models, preferences.pinnedModels]);
