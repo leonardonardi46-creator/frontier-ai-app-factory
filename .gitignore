@@ -156,3 +156,10 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Cloudflare Workers / OpenNext generated files
+.open-next/
+.wrangler/
+.dev.vars
+cloudflare-env.d.ts
+.cloudflare-dry-run/
