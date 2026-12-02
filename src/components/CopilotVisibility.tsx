@@ -98,9 +98,14 @@ export function CopilotVisibility() {
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    // A previous drag may not generate a click in every mobile browser.
+    // Clear stale click suppression when a genuinely new gesture begins.
+    suppressClick.current = false;
     if (lockedRef.current || event.button !== 0 || (event.target as HTMLElement).closest("[data-copilot-lock]")) return;
     const rect = event.currentTarget.getBoundingClientRect();
     event.preventDefault();
+    event.currentTarget.style.position = "fixed";
+    event.currentTarget.style.zIndex = "10000";
     event.currentTarget.style.left = `${rect.left}px`;
     event.currentTarget.style.top = `${rect.top}px`;
     event.currentTarget.style.right = "auto";
@@ -139,6 +144,8 @@ export function CopilotVisibility() {
     // Apply the exact pointer-derived position immediately; no React render,
     // stale closure, or accumulated transform is involved during the gesture.
     positionRef.current = next;
+    event.currentTarget.style.position = "fixed";
+    event.currentTarget.style.zIndex = "10000";
     event.currentTarget.style.left = `${next.x}px`;
     event.currentTarget.style.top = `${next.y}px`;
     event.currentTarget.style.right = "auto";
@@ -160,6 +167,8 @@ export function CopilotVisibility() {
         element,
       );
       positionRef.current = finalPosition;
+      element.style.position = "fixed";
+      element.style.zIndex = "10000";
       element.style.left = `${finalPosition.x}px`;
       element.style.top = `${finalPosition.y}px`;
       element.style.right = "auto";
@@ -197,6 +206,8 @@ export function CopilotVisibility() {
       onPointerUp={finishDrag}
       onPointerCancel={finishDrag}
       style={{
+        position: "fixed",
+        zIndex: 10000,
         ...(position ? { left: position.x, top: position.y, right: "auto", bottom: "auto" } : {}),
         touchAction: "none",
         userSelect: "none",
