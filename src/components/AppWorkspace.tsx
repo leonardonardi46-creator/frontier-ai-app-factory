@@ -42,7 +42,7 @@ function Logo({ small = false }: { small?: boolean }) {
       <div className={`frontier-monogram-wrap ${small ? "frontier-monogram-small" : ""}`} aria-hidden="true">
         <span className="frontier-monogram">F</span>
       </div>
-      {!small && <span className="frontier-brand" aria-label="FRONTIER">FRONTIER</span>}
+      <span className="frontier-brand" aria-label="FRONTIER">FRONTIER</span>
     </div>
   );
 }
