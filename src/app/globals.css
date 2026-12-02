@@ -211,3 +211,14 @@ body>div,body>main,body>section{position:relative;z-index:1}
 .frontier-app-shell>main>header{background:rgba(5,13,29,.62)!important;backdrop-filter:blur(20px)}
 @media(max-width:1023px){.frontier-auth-panel{background:rgba(4,10,23,.48)!important}}
 @media(prefers-reduced-motion:reduce){.frontier-3d-canvas{opacity:.72}}
+
+/* Volumetric controls and floating glass panels for the complete product UI. */
+.frontier-auth-panel>div{padding:clamp(22px,3vw,34px);border:1px solid rgba(86,220,255,.25);border-radius:26px;background:linear-gradient(145deg,rgba(8,23,47,.82),rgba(8,10,29,.72));box-shadow:0 28px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(220,250,255,.12),0 0 42px rgba(37,194,255,.12);backdrop-filter:blur(22px);transform:perspective(1100px) rotateY(-2deg);transform-style:preserve-3d}
+.frontier-auth-panel h2,.frontier-app-shell h1,.frontier-app-shell h2{ text-shadow:0 1px 0 rgba(177,246,255,.8),0 2px 0 rgba(38,115,157,.72),0 5px 16px rgba(0,0,0,.7),0 0 26px rgba(43,211,255,.22)}
+.frontier-auth-panel input{box-shadow:inset 0 3px 9px rgba(0,0,0,.5),0 1px 0 rgba(158,239,255,.08)!important;transform:translateZ(8px)}
+.frontier-auth-panel form button[type=submit],.frontier-app-shell button[class*="bg-gradient"],.frontier-app-shell button[class*="bg-[#0ea5c6]"]{border:1px solid rgba(147,241,255,.48);box-shadow:0 5px 0 rgba(5,46,74,.9),0 9px 24px rgba(0,0,0,.48),0 0 26px rgba(39,218,255,.26),inset 0 1px 0 rgba(255,255,255,.36);transform:translateY(-2px);text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.frontier-app-shell [class*="rounded-xl"][class*="border"],.frontier-app-shell [class*="rounded-2xl"][class*="border"]{border-color:rgba(91,210,255,.22)!important;box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px 0 rgba(212,246,255,.08),0 0 18px rgba(32,185,255,.045);backdrop-filter:blur(13px)}
+.frontier-app-shell main>div>div>div[class*="rounded-xl"]{background:linear-gradient(145deg,rgba(11,28,54,.82),rgba(6,13,31,.82))!important}
+.frontier-auth-hero h1{max-width:680px}
+@media(max-width:1023px){.frontier-auth-panel>div{transform:none;padding:26px 22px}}
+@media(prefers-reduced-motion:no-preference){.frontier-auth-panel>div{animation:frontier-panel-hover 8s ease-in-out infinite}@keyframes frontier-panel-hover{0%,100%{transform:perspective(1100px) rotateY(-2deg) translateY(0)}50%{transform:perspective(1100px) rotateY(1deg) translateY(-7px)}}}
