@@ -90,7 +90,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void
   }
 
   return (
-    <main className="frontier-grid frontier-app-shell relative grid min-h-screen overflow-hidden bg-[#070b16] text-[#e8f4ff] lg:grid-cols-[1.05fr_.95fr]">
+    <main className="frontier-grid frontier-app-shell frontier-auth-screen relative grid min-h-screen overflow-hidden text-[#e8f4ff] lg:grid-cols-[1.05fr_.95fr]">
       <section className="frontier-auth-hero relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">\n        <CityscapeScene />
         <div className="absolute -right-36 -top-20 h-[560px] w-[560px] rounded-full border border-[#344560]" />
         <div className="absolute -right-8 top-8 h-[300px] w-[300px] rounded-full border border-[#344560]" />
