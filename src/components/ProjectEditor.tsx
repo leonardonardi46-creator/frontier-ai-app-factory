@@ -59,7 +59,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 function LogoMark() {
-  return <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#214f40] text-white"><span className="text-sm font-bold">F</span></span>;
+  return <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#0ea5c6] text-white"><span className="text-sm font-bold">F</span></span>;
 }
 
 function Alert({ children, onClose }: { children: string; onClose?: () => void }) {
@@ -93,16 +93,16 @@ function GitHubDialog({ projectId, projectName, onClose }: { projectId: string; 
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#15211d]/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <form onSubmit={publish} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
-        <div className="mb-5 flex items-start justify-between"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f0f2ef]"><GitBranch size={18} /></span><div><h2 className="text-base font-semibold">Publish to GitHub</h2><p className="mt-0.5 text-xs text-[#87918b]">Create a new repository and push your app.</p></div></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-[#89938e] hover:bg-[#f3f5f2]"><X size={16} /></button></div>
-        {repositoryUrl ? <div className="rounded-xl border border-[#dce9df] bg-[#f4f8f4] p-4"><p className="text-sm font-semibold text-[#28543d]">Repository created</p><a className="mt-2 inline-flex items-center gap-1 text-xs text-[#587463] underline" href={repositoryUrl} target="_blank" rel="noreferrer">{repositoryUrl}<ExternalLink size={12} /></a><button type="button" onClick={onClose} className="mt-4 block rounded-lg bg-[#214f40] px-3 py-2 text-xs font-medium text-white">Done</button></div> : <>
-          <label className="block text-xs font-medium">GitHub personal access token<input required type="password" autoComplete="new-password" value={token} onChange={(event) => setToken(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#dfe5df] px-3 text-sm focus:border-[#527a68] focus:ring-[#527a68]/10" placeholder="github_pat_..." /></label>
-          <p className="mt-1.5 text-[11px] leading-4 text-[#89938e]">Used for this request only; never saved in Frontier. Grant repository creation and contents access.</p>
-          <label className="mt-4 block text-xs font-medium">Repository name<input required maxLength={100} pattern="[A-Za-z0-9._-]+" value={repository} onChange={(event) => setRepository(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#dfe5df] px-3 text-sm focus:border-[#527a68] focus:ring-[#527a68]/10" /></label>
-          <label className="mt-4 flex items-center gap-2 text-xs text-[#58645d]"><input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} className="rounded border-[#cbd4cd] text-[#214f40] focus:ring-[#214f40]" /> Keep this repository private</label>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#050914]/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <form onSubmit={publish} className="w-full max-w-md rounded-2xl bg-[#101a2d] p-5 shadow-2xl sm:p-6">
+        <div className="mb-5 flex items-start justify-between"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#263650]"><GitBranch size={18} /></span><div><h2 className="text-base font-semibold">Publish to GitHub</h2><p className="mt-0.5 text-xs text-[#91a5c2]">Create a new repository and push your app.</p></div></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a]"><X size={16} /></button></div>
+        {repositoryUrl ? <div className="rounded-xl border border-[#263650] bg-[#101a2d] p-4"><p className="text-sm font-semibold text-[#0891b2]">Repository created</p><a className="mt-2 inline-flex items-center gap-1 text-xs text-[#62dce8] underline" href={repositoryUrl} target="_blank" rel="noreferrer">{repositoryUrl}<ExternalLink size={12} /></a><button type="button" onClick={onClose} className="mt-4 block rounded-lg bg-[#0ea5c6] px-3 py-2 text-xs font-medium text-white">Done</button></div> : <>
+          <label className="block text-xs font-medium">GitHub personal access token<input required type="password" autoComplete="new-password" value={token} onChange={(event) => setToken(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#344560] px-3 text-sm focus:border-[#22c7d7] focus:ring-[#22c7d7]/10" placeholder="github_pat_..." /></label>
+          <p className="mt-1.5 text-[11px] leading-4 text-[#91a5c2]">Used for this request only; never saved in Frontier. Grant repository creation and contents access.</p>
+          <label className="mt-4 block text-xs font-medium">Repository name<input required maxLength={100} pattern="[A-Za-z0-9._-]+" value={repository} onChange={(event) => setRepository(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#344560] px-3 text-sm focus:border-[#22c7d7] focus:ring-[#22c7d7]/10" /></label>
+          <label className="mt-4 flex items-center gap-2 text-xs text-[#58645d]"><input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} className="rounded border-[#cbd4cd] text-[#0ea5c6] focus:ring-[#0ea5c6]" /> Keep this repository private</label>
           {error && <div className="mt-4"><Alert>{error}</Alert></div>}
-          <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-xs font-medium text-[#68746d] hover:bg-[#f4f6f3]">Cancel</button><button disabled={busy || !token.trim()} className="flex items-center gap-2 rounded-lg bg-[#214f40] px-3 py-2 text-xs font-medium text-white">{busy ? <LoaderCircle size={14} className="animate-spin" /> : <GitBranch size={14} />}{busy ? "Publishing..." : "Create repository"}</button></div>
+          <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-xs font-medium text-[#68746d] hover:bg-[#15223a]">Cancel</button><button disabled={busy || !token.trim()} className="flex items-center gap-2 rounded-lg bg-[#0ea5c6] px-3 py-2 text-xs font-medium text-white">{busy ? <LoaderCircle size={14} className="animate-spin" /> : <GitBranch size={14} />}{busy ? "Publishing..." : "Create repository"}</button></div>
         </>}
       </form>
     </div>
@@ -116,10 +116,10 @@ function PreviewFrame({ javascript, error }: { javascript: string; error: string
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body,#root{margin:0;min-height:100%;font-family:system-ui,sans-serif}</style></head><body><div id="root"></div><script>const payload="${encoded}";const source=decodeURIComponent(atob(payload));const app=document.createElement("script");app.textContent=source;document.body.appendChild(app);</script></body></html>`;
   }, [javascript]);
   return (
-    <div className="relative h-full min-h-[360px] bg-white">
+    <div className="relative h-full min-h-[360px] bg-[#101a2d]">
       {error && <div className="absolute inset-x-3 top-3 z-10"><Alert>{error}</Alert></div>}
-      {!javascript && !error ? <div className="grid h-full min-h-[360px] place-items-center p-8 text-center"><div><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#edf2ee] text-[#52715e]"><Eye size={19} /></div><p className="mt-3 text-sm font-medium">Preview your app</p><p className="mt-1 text-xs text-[#89938e]">Save your code to build a live preview.</p></div></div> :
-        javascript && !error ? <iframe title="Isolated application preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} className="h-full min-h-[360px] w-full border-0 bg-white" /> : null}
+      {!javascript && !error ? <div className="grid h-full min-h-[360px] place-items-center p-8 text-center"><div><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#15223a] text-[#52715e]"><Eye size={19} /></div><p className="mt-3 text-sm font-medium">Preview your app</p><p className="mt-1 text-xs text-[#91a5c2]">Save your code to build a live preview.</p></div></div> :
+        javascript && !error ? <iframe title="Isolated application preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} className="h-full min-h-[360px] w-full border-0 bg-[#101a2d]" /> : null}
     </div>
   );
 }
@@ -334,47 +334,47 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
     }
   }
 
-  if (loading) return <div className="grid min-h-screen place-items-center"><LoaderCircle className="animate-spin text-[#214f40]" /></div>;
-  if (!project) return <main className="mx-auto max-w-lg p-8 text-center"><LogoMark /><h1 className="mt-4 text-xl font-semibold">Project unavailable</h1><p className="mt-2 text-sm text-[#78827e]">{error || "This project could not be found."}</p><Link className="mt-5 inline-flex items-center gap-2 text-sm text-[#315844]" href="/"><ArrowLeft size={15} /> Back to projects</Link></main>;
+  if (loading) return <div className="grid min-h-screen place-items-center"><LoaderCircle className="animate-spin text-[#0ea5c6]" /></div>;
+  if (!project) return <main className="mx-auto max-w-lg p-8 text-center"><LogoMark /><h1 className="mt-4 text-xl font-semibold">Project unavailable</h1><p className="mt-2 text-sm text-[#9aacc8]">{error || "This project could not be found."}</p><Link className="mt-5 inline-flex items-center gap-2 text-sm text-[#67e8f9]" href="/"><ArrowLeft size={15} /> Back to projects</Link></main>;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f6f7f5]">
-      <header className="z-20 flex h-[58px] shrink-0 items-center justify-between border-b border-[#e4e8e4] bg-[#fbfcfa] px-3 sm:px-5">
+    <div className="frontier-app-shell flex h-[100dvh] flex-col overflow-hidden bg-[#070b16]">
+      <header className="z-20 flex h-[58px] shrink-0 items-center justify-between border-b border-[#263650] bg-[#0b1425] px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Link href="/" aria-label="Back to projects" className="rounded-lg p-2 text-[#77827b] hover:bg-[#eff2ef]"><ArrowLeft size={17} /></Link>
+          <Link href="/" aria-label="Back to projects" className="rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a]"><ArrowLeft size={17} /></Link>
           <span className="hidden sm:block"><LogoMark /></span>
-          <div className="h-5 w-px bg-[#e1e6e1]" />
-          <button onClick={renameProject} className="max-w-[150px] truncate text-sm font-semibold tracking-[-.02em] hover:text-[#456957] sm:max-w-[260px]">{project.name}</button>
-          <span className="hidden rounded-md bg-[#edf2ee] px-2 py-1 text-[10px] font-medium text-[#547464] sm:inline-flex">Draft</span>
-          <button onClick={() => setMobileMenu(!mobileMenu)} className="ml-1 rounded-lg p-2 text-[#77827b] hover:bg-[#eff2ef] md:hidden"><Menu size={17} /></button>
+          <div className="h-5 w-px bg-[#344560]" />
+          <button onClick={renameProject} className="max-w-[150px] truncate text-sm font-semibold tracking-[-.02em] hover:text-[#67e8f9] sm:max-w-[260px]">{project.name}</button>
+          <span className="hidden rounded-md bg-[#15223a] px-2 py-1 text-[10px] font-medium text-[#62dce8] sm:inline-flex">Draft</span>
+          <button onClick={() => setMobileMenu(!mobileMenu)} className="ml-1 rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a] md:hidden"><Menu size={17} /></button>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="hidden items-center gap-1 text-[10px] text-[#89938e] lg:flex">{code === savedCode ? <><Check size={12} /> Saved</> : "Unsaved changes"}</span>
-          <button onClick={() => void saveCode()} disabled={saving || code === savedCode} className="flex h-8 items-center gap-1.5 rounded-lg border border-[#dfe5df] bg-white px-2.5 text-xs font-medium text-[#45554c] hover:bg-[#f6f8f5] disabled:opacity-50 sm:px-3"><Save size={13} /> <span className="hidden sm:inline">{saving ? "Saving..." : "Save"}</span></button>
-          <button onClick={() => setShowGitHub(true)} className="hidden h-8 items-center gap-1.5 rounded-lg border border-[#dfe5df] bg-white px-3 text-xs font-medium text-[#45554c] hover:bg-[#f6f8f5] sm:flex"><GitBranch size={13} /> GitHub</button>
-          <button onClick={downloadZip} className="flex h-8 items-center gap-1.5 rounded-lg bg-[#214f40] px-2.5 text-xs font-medium text-white hover:bg-[#183f32] sm:px-3"><ArrowDownToLine size={14} /><span className="hidden sm:inline">Export</span></button>
-          <button onClick={deleteProject} title="Delete project" className="hidden rounded-lg p-2 text-[#a2aaa5] hover:bg-red-50 hover:text-red-600 md:block"><MoreHorizontal size={17} /></button>
+          <span className="hidden items-center gap-1 text-[10px] text-[#91a5c2] lg:flex">{code === savedCode ? <><Check size={12} /> Saved</> : "Unsaved changes"}</span>
+          <button onClick={() => void saveCode()} disabled={saving || code === savedCode} className="flex h-8 items-center gap-1.5 rounded-lg border border-[#344560] bg-[#101a2d] px-2.5 text-xs font-medium text-[#45554c] hover:bg-[#15223a] disabled:opacity-50 sm:px-3"><Save size={13} /> <span className="hidden sm:inline">{saving ? "Saving..." : "Save"}</span></button>
+          <button onClick={() => setShowGitHub(true)} className="hidden h-8 items-center gap-1.5 rounded-lg border border-[#344560] bg-[#101a2d] px-3 text-xs font-medium text-[#45554c] hover:bg-[#15223a] sm:flex"><GitBranch size={13} /> GitHub</button>
+          <button onClick={downloadZip} className="flex h-8 items-center gap-1.5 rounded-lg bg-[#0ea5c6] px-2.5 text-xs font-medium text-white hover:bg-[#087e9d] sm:px-3"><ArrowDownToLine size={14} /><span className="hidden sm:inline">Export</span></button>
+          <button onClick={deleteProject} title="Delete project" className="hidden rounded-lg p-2 text-[#91a5c2] hover:bg-red-50 hover:text-red-600 md:block"><MoreHorizontal size={17} /></button>
         </div>
       </header>
 
-      {mobileMenu && <div className="absolute right-3 top-[54px] z-30 w-48 rounded-xl border border-[#e5e9e5] bg-white p-2 shadow-xl md:hidden"><button onClick={renameProject} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-[#f4f6f3]">Rename project</button><button onClick={deleteProject} className="block w-full rounded-lg px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50">Delete project</button><button onClick={() => setShowGitHub(true)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-[#f4f6f3]">Publish to GitHub</button></div>}
+      {mobileMenu && <div className="absolute right-3 top-[54px] z-30 w-48 rounded-xl border border-[#263650] bg-[#101a2d] p-2 shadow-xl md:hidden"><button onClick={renameProject} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-[#15223a]">Rename project</button><button onClick={deleteProject} className="block w-full rounded-lg px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50">Delete project</button><button onClick={() => setShowGitHub(true)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-[#15223a]">Publish to GitHub</button></div>}
 
       <div className="flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#e5e9e5] bg-[#fbfcfa] px-3 sm:px-5">
-            <div className="flex items-center gap-1 rounded-lg bg-[#f0f2ef] p-1">
-              <button onClick={() => setTab("editor")} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium ${tab === "editor" ? "bg-white text-[#34463c] shadow-sm" : "text-[#89938e]"}`}><Code2 size={13} /> Editor</button>
-              <button onClick={() => setTab("preview")} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium ${tab === "preview" ? "bg-white text-[#34463c] shadow-sm" : "text-[#89938e]"}`}><Eye size={13} /> Preview</button>
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#263650] bg-[#0b1425] px-3 sm:px-5">
+            <div className="flex items-center gap-1 rounded-lg bg-[#263650] p-1">
+              <button onClick={() => setTab("editor")} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium ${tab === "editor" ? "bg-[#101a2d] text-[#d7e8ff] shadow-sm" : "text-[#91a5c2]"}`}><Code2 size={13} /> Editor</button>
+              <button onClick={() => setTab("preview")} className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium ${tab === "preview" ? "bg-[#101a2d] text-[#d7e8ff] shadow-sm" : "text-[#91a5c2]"}`}><Eye size={13} /> Preview</button>
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-1 text-[10px] text-[#a0a9a3] sm:flex"><FileCode2 size={12} /> App.tsx</span>
-              <button onClick={() => void buildPreview()} disabled={busy} className="flex items-center gap-1.5 rounded-lg border border-[#dfe5df] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#45554c] hover:bg-[#f6f8f5]"><RefreshCcw size={12} className={busy && tab === "preview" ? "animate-spin" : ""} /> Run preview</button>
-              <button onClick={() => setShowAI(!showAI)} className="flex items-center gap-1.5 rounded-lg bg-[#e7efe8] px-2.5 py-1.5 text-[11px] font-medium text-[#315844] hover:bg-[#dce9de]"><Sparkles size={12} /> <span className="hidden sm:inline">Ask AI</span></button>
+              <span className="hidden items-center gap-1 text-[10px] text-[#91a5c2] sm:flex"><FileCode2 size={12} /> App.tsx</span>
+              <button onClick={() => void buildPreview()} disabled={busy} className="flex items-center gap-1.5 rounded-lg border border-[#344560] bg-[#101a2d] px-2.5 py-1.5 text-[11px] font-medium text-[#45554c] hover:bg-[#15223a]"><RefreshCcw size={12} className={busy && tab === "preview" ? "animate-spin" : ""} /> Run preview</button>
+              <button onClick={() => setShowAI(!showAI)} className="flex items-center gap-1.5 rounded-lg bg-[#263650] px-2.5 py-1.5 text-[11px] font-medium text-[#67e8f9] hover:bg-[#263650]"><Sparkles size={12} /> <span className="hidden sm:inline">Ask AI</span></button>
             </div>
           </div>
 
           {error && <div className="px-3 pt-2 sm:px-5"><Alert onClose={() => setError("")}>{error}</Alert></div>}
-          {notice && <div role="status" className="absolute left-1/2 top-[70px] z-30 -translate-x-1/2 rounded-full bg-[#214f40] px-4 py-2 text-xs text-white shadow-lg">{notice}</div>}
+          {notice && <div role="status" className="absolute left-1/2 top-[70px] z-30 -translate-x-1/2 rounded-full bg-[#0ea5c6] px-4 py-2 text-xs text-white shadow-lg">{notice}</div>}
 
           <div className={showAI ? "" : "hidden"}>
             <AIChatPanel
@@ -389,7 +389,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
             />
           </div>
 
-          <div className="min-h-0 flex-1 bg-white">
+          <div className="min-h-0 flex-1 bg-[#101a2d]">
             <div className={`${tab === "editor" ? "block" : "hidden"} h-full`}>
               <MonacoEditor height="100%" language="typescript" theme="vs-dark" value={code} onChange={(value) => setCode(value ?? "")} options={{ minimap: { enabled: false }, fontSize: 13, lineHeight: 21, wordWrap: "on", scrollBeyondLastLine: false, padding: { top: 16, bottom: 20 }, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", tabSize: 2, automaticLayout: true, renderLineHighlight: "gutter", scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />
             </div>
@@ -398,30 +398,30 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
             </div>
           </div>
 
-          <footer className="flex h-7 shrink-0 items-center justify-between border-t border-[#e5e9e5] bg-[#fbfcfa] px-3 text-[10px] text-[#99a29d] sm:px-5"><div className="flex items-center gap-3"><span>TypeScript JSX</span><span className="hidden sm:inline">UTF-8</span><span className="hidden sm:inline">Spaces: 2</span></div><div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#79a286]" /> Isolated preview</div></footer>
+          <footer className="flex h-7 shrink-0 items-center justify-between border-t border-[#263650] bg-[#0b1425] px-3 text-[10px] text-[#99a29d] sm:px-5"><div className="flex items-center gap-3"><span>TypeScript JSX</span><span className="hidden sm:inline">UTF-8</span><span className="hidden sm:inline">Spaces: 2</span></div><div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#79a286]" /> Isolated preview</div></footer>
         </main>
 
-        <aside className={`${mobileMenu ? "absolute inset-x-0 bottom-0 top-[58px] z-10 flex" : "hidden"} w-full shrink-0 flex-col border-l border-[#e5e9e5] bg-[#fbfcfa] md:relative md:flex md:w-[290px] xl:w-[320px]`}>
-          <div className="flex h-11 shrink-0 items-center border-b border-[#e5e9e5] px-3">
-            <button onClick={() => setRightPanel("requirements")} className={`flex h-full items-center gap-1.5 border-b-2 px-2 text-[11px] font-medium ${rightPanel === "requirements" ? "border-[#527a68] text-[#34463c]" : "border-transparent text-[#89938e]"}`}><CheckCheck size={13} /> Requirements</button>
-            <button onClick={() => setRightPanel("history")} className={`flex h-full items-center gap-1.5 border-b-2 px-2 text-[11px] font-medium ${rightPanel === "history" ? "border-[#527a68] text-[#34463c]" : "border-transparent text-[#89938e]"}`}><History size={13} /> History <span className="rounded-full bg-[#edf1ed] px-1.5 py-0.5 text-[9px]">{project.checkpoints.length}</span></button>
-            <button onClick={() => setMobileMenu(false)} className="ml-auto rounded-lg p-1.5 text-[#89938e] md:hidden"><X size={15} /></button>
+        <aside className={`${mobileMenu ? "absolute inset-x-0 bottom-0 top-[58px] z-10 flex" : "hidden"} w-full shrink-0 flex-col border-l border-[#263650] bg-[#0b1425] md:relative md:flex md:w-[290px] xl:w-[320px]`}>
+          <div className="flex h-11 shrink-0 items-center border-b border-[#263650] px-3">
+            <button onClick={() => setRightPanel("requirements")} className={`flex h-full items-center gap-1.5 border-b-2 px-2 text-[11px] font-medium ${rightPanel === "requirements" ? "border-[#22c7d7] text-[#d7e8ff]" : "border-transparent text-[#91a5c2]"}`}><CheckCheck size={13} /> Requirements</button>
+            <button onClick={() => setRightPanel("history")} className={`flex h-full items-center gap-1.5 border-b-2 px-2 text-[11px] font-medium ${rightPanel === "history" ? "border-[#22c7d7] text-[#d7e8ff]" : "border-transparent text-[#91a5c2]"}`}><History size={13} /> History <span className="rounded-full bg-[#15223a] px-1.5 py-0.5 text-[9px]">{project.checkpoints.length}</span></button>
+            <button onClick={() => setMobileMenu(false)} className="ml-auto rounded-lg p-1.5 text-[#91a5c2] md:hidden"><X size={15} /></button>
           </div>
           {rightPanel === "requirements" ? <div className="flex min-h-0 flex-1 flex-col">
-            <div className="border-b border-[#edf0ed] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold">Project brief</p><Settings2 size={14} className="text-[#99a29d]" /></div><p className="mt-2 whitespace-pre-wrap text-[11px] leading-[1.65] text-[#7d8981]">{project.description || "Add a short project description to keep this build focused."}</p></div>
-            <div className="flex items-center justify-between px-4 pb-2 pt-4"><div><p className="text-xs font-semibold">Requirements</p><p className="mt-0.5 text-[10px] text-[#939d97]">{project.requirements.filter((item) => item.completed).length} of {project.requirements.length} complete</p></div><span className="rounded-md bg-[#edf2ee] px-2 py-1 text-[10px] font-medium text-[#547464]">{project.requirements.length}</span></div>
+            <div className="border-b border-[#15223a] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold">Project brief</p><Settings2 size={14} className="text-[#99a29d]" /></div><p className="mt-2 whitespace-pre-wrap text-[11px] leading-[1.65] text-[#91a5c2]">{project.description || "Add a short project description to keep this build focused."}</p></div>
+            <div className="flex items-center justify-between px-4 pb-2 pt-4"><div><p className="text-xs font-semibold">Requirements</p><p className="mt-0.5 text-[10px] text-[#91a5c2]">{project.requirements.filter((item) => item.completed).length} of {project.requirements.length} complete</p></div><span className="rounded-md bg-[#15223a] px-2 py-1 text-[10px] font-medium text-[#62dce8]">{project.requirements.length}</span></div>
             <div className="editor-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-              {project.requirements.length === 0 ? <div className="px-2 py-5 text-center"><div className="mx-auto grid h-9 w-9 place-items-center rounded-lg bg-[#f0f3f0] text-[#8b978e]"><MessageSquareText size={16} /></div><p className="mt-2 text-[11px] font-medium text-[#67746c]">No requirements yet</p><p className="mt-1 text-[10px] text-[#9aa39d]">Add a detail to guide your build.</p></div> :
-                <div className="space-y-1.5">{project.requirements.map((item) => <div key={item.id} className="group flex items-start gap-2.5 rounded-xl border border-transparent p-2.5 transition hover:border-[#e8ece8] hover:bg-white"><button aria-label={item.completed ? "Mark incomplete" : "Mark complete"} onClick={() => void toggleRequirement(item)} className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${item.completed ? "border-[#527a68] bg-[#527a68] text-white" : "border-[#cbd4cd] bg-white text-transparent hover:border-[#789481]"}`}>{item.completed && <Check size={11} />}</button><div className="min-w-0 flex-1"><p className={`text-[11px] font-medium leading-4 ${item.completed ? "text-[#99a39c] line-through" : "text-[#3f4d45]"}`}>{item.title}</p>{item.details && <p className="mt-1 text-[10px] leading-4 text-[#919c95]">{item.details}</p>}</div><button aria-label="Delete requirement" onClick={() => void deleteRequirement(item.id)} className="rounded p-1 text-[#bac2bc] opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"><Trash2 size={12} /></button></div>)}</div>}
+              {project.requirements.length === 0 ? <div className="px-2 py-5 text-center"><div className="mx-auto grid h-9 w-9 place-items-center rounded-lg bg-[#15223a] text-[#91a5c2]"><MessageSquareText size={16} /></div><p className="mt-2 text-[11px] font-medium text-[#67746c]">No requirements yet</p><p className="mt-1 text-[10px] text-[#91a5c2]">Add a detail to guide your build.</p></div> :
+                <div className="space-y-1.5">{project.requirements.map((item) => <div key={item.id} className="group flex items-start gap-2.5 rounded-xl border border-transparent p-2.5 transition hover:border-[#263650] hover:bg-[#101a2d]"><button aria-label={item.completed ? "Mark incomplete" : "Mark complete"} onClick={() => void toggleRequirement(item)} className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${item.completed ? "border-[#22c7d7] bg-[#22c7d7] text-white" : "border-[#cbd4cd] bg-[#101a2d] text-transparent hover:border-[#789481]"}`}>{item.completed && <Check size={11} />}</button><div className="min-w-0 flex-1"><p className={`text-[11px] font-medium leading-4 ${item.completed ? "text-[#99a39c] line-through" : "text-[#3f4d45]"}`}>{item.title}</p>{item.details && <p className="mt-1 text-[10px] leading-4 text-[#919c95]">{item.details}</p>}</div><button aria-label="Delete requirement" onClick={() => void deleteRequirement(item.id)} className="rounded p-1 text-[#bac2bc] opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"><Trash2 size={12} /></button></div>)}</div>}
             </div>
-            <form onSubmit={addRequirement} className="flex gap-2 border-t border-[#e9ede9] p-3"><input value={newRequirement} onChange={(event) => setNewRequirement(event.target.value)} maxLength={200} className="h-9 min-w-0 flex-1 rounded-lg border border-[#e0e6e0] bg-white px-2.5 text-[11px] focus:border-[#7c9b83] focus:ring-[#7c9b83]/10" placeholder="Add a requirement..." /><button disabled={!newRequirement.trim()} aria-label="Add requirement" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#e8efe9] text-[#476653] hover:bg-[#dce9de] disabled:opacity-50"><Plus size={16} /></button></form>
+            <form onSubmit={addRequirement} className="flex gap-2 border-t border-[#15223a] p-3"><input value={newRequirement} onChange={(event) => setNewRequirement(event.target.value)} maxLength={200} className="h-9 min-w-0 flex-1 rounded-lg border border-[#344560] bg-[#101a2d] px-2.5 text-[11px] focus:border-[#7c9b83] focus:ring-[#7c9b83]/10" placeholder="Add a requirement..." /><button disabled={!newRequirement.trim()} aria-label="Add requirement" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#e8efe9] text-[#476653] hover:bg-[#263650] disabled:opacity-50"><Plus size={16} /></button></form>
           </div> : <div className="editor-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
-            <div className="mb-3 rounded-xl bg-[#f0f3f0] p-3"><p className="text-[11px] font-medium">Version history</p><p className="mt-1 text-[10px] leading-4 text-[#89938e]">Every save creates a named checkpoint you can restore at any time.</p></div>
-            {project.checkpoints.length === 0 ? <div className="py-8 text-center"><Clock3 size={18} className="mx-auto text-[#9ba49e]" /><p className="mt-2 text-[11px] text-[#89938e]">No checkpoints saved yet.</p></div> :
-              <div className="space-y-2">{project.checkpoints.map((checkpoint) => <div key={checkpoint.id} className="rounded-xl border border-[#e6ebe6] bg-white p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-[11px] font-medium">{checkpoint.label}</p><p className="mt-1 text-[10px] text-[#97a19a]">{new Date(checkpoint.createdAt).toLocaleString()}</p></div><button onClick={() => void restore(checkpoint)} title="Restore checkpoint" className="rounded-md p-1.5 text-[#688573] hover:bg-[#eef4ee]"><RefreshCcw size={13} /></button></div></div>)}</div>}
-            <button onClick={() => void saveCode("Manual checkpoint")} disabled={saving || code === savedCode} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#dfe5df] bg-white px-3 py-2 text-[11px] font-medium text-[#53645a] hover:bg-[#f7f9f6] disabled:opacity-50"><Plus size={12} /> Save checkpoint</button>
+            <div className="mb-3 rounded-xl bg-[#15223a] p-3"><p className="text-[11px] font-medium">Version history</p><p className="mt-1 text-[10px] leading-4 text-[#91a5c2]">Every save creates a named checkpoint you can restore at any time.</p></div>
+            {project.checkpoints.length === 0 ? <div className="py-8 text-center"><Clock3 size={18} className="mx-auto text-[#91a5c2]" /><p className="mt-2 text-[11px] text-[#91a5c2]">No checkpoints saved yet.</p></div> :
+              <div className="space-y-2">{project.checkpoints.map((checkpoint) => <div key={checkpoint.id} className="rounded-xl border border-[#263650] bg-[#101a2d] p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-[11px] font-medium">{checkpoint.label}</p><p className="mt-1 text-[10px] text-[#97a19a]">{new Date(checkpoint.createdAt).toLocaleString()}</p></div><button onClick={() => void restore(checkpoint)} title="Restore checkpoint" className="rounded-md p-1.5 text-[#688573] hover:bg-[#eef4ee]"><RefreshCcw size={13} /></button></div></div>)}</div>}
+            <button onClick={() => void saveCode("Manual checkpoint")} disabled={saving || code === savedCode} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#344560] bg-[#101a2d] px-3 py-2 text-[11px] font-medium text-[#53645a] hover:bg-[#101a2d] disabled:opacity-50"><Plus size={12} /> Save checkpoint</button>
           </div>}
-          <div className="flex items-center gap-2 border-t border-[#e8ece8] px-3 py-2.5"><CircleHelp size={13} className="text-[#99a39d]" /><p className="text-[10px] text-[#929d95]">Your edits are private to your account.</p><ChevronDown size={13} className="ml-auto text-[#acb4ae]" /></div>
+          <div className="flex items-center gap-2 border-t border-[#263650] px-3 py-2.5"><CircleHelp size={13} className="text-[#99a39d]" /><p className="text-[10px] text-[#929d95]">Your edits are private to your account.</p><ChevronDown size={13} className="ml-auto text-[#91a5c2]" /></div>
         </aside>
       </div>
       {showGitHub && <GitHubDialog projectId={projectId} projectName={project.name} onClose={() => setShowGitHub(false)} />}

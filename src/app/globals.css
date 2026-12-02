@@ -1,35 +1,224 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @plugin "@tailwindcss/forms";
 
 :root {
-  color-scheme: light;
-  --paper: #f6f7f5;
-  --ink: #1d2724;
-  --muted: #78827e;
-  --line: #e6e9e5;
-  --green: #214f40;
-  --mint: #e4eee8;
+  color-scheme: dark;
+  --paper: #030711;
+  --ink: #e8f7ff;
+  --muted: #91a9c5;
+  --line: rgba(99, 214, 255, .22);
+  --cyan: #38e8ff;
+  --pink: #ff42d6;
+  --violet: #9c72ff;
+  --panel: rgba(7, 17, 35, .76);
+  --panel-raised: rgba(13, 27, 52, .9);
+  --glow-cyan: 0 0 34px rgba(35, 221, 255, .18), inset 0 0 24px rgba(35, 221, 255, .035);
+  --glow-pink: 0 0 34px rgba(255, 54, 211, .15);
 }
-
 * { box-sizing: border-box; }
-
 html, body { min-height: 100%; }
-
+html { background: var(--paper); }
 body {
   margin: 0;
-  background: var(--paper);
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(35, 117, 190, .22), transparent 42rem),
+    radial-gradient(ellipse at 12% 35%, rgba(255, 42, 207, .10), transparent 30rem),
+    radial-gradient(ellipse at 88% 55%, rgba(0, 225, 255, .11), transparent 34rem),
+    linear-gradient(180deg, #030711 0%, #071326 52%, #030711 100%);
   color: var(--ink);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Rajdhani", "Segoe UI", sans-serif;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
 }
-
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  opacity: .76;
+  background:
+    linear-gradient(90deg, transparent 0 4%, rgba(18,34,65,.82) 4.2% 7.6%, transparent 7.8% 10%, rgba(15,27,54,.9) 10.2% 15%, transparent 15.2% 18%, rgba(20,34,67,.85) 18.2% 23%, transparent 23.2% 28%, rgba(10,26,52,.9) 28.2% 34%, transparent 34.2% 39%, rgba(15,34,65,.86) 39.2% 45%, transparent 45.2% 51%, rgba(12,28,56,.9) 51.2% 57%, transparent 57.2% 63%, rgba(18,31,60,.85) 63.2% 69%, transparent 69.2% 75%, rgba(10,24,49,.9) 75.2% 82%, transparent 82.2% 88%, rgba(17,31,60,.86) 88.2% 94%, transparent 94.2%),
+    repeating-linear-gradient(90deg, transparent 0 54px, rgba(55,211,255,.14) 55px 57px, transparent 58px 112px),
+    repeating-linear-gradient(0deg, transparent 0 42px, rgba(255,66,214,.07) 43px 44px, transparent 45px 90px);
+  mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,.72) 54%, transparent 100%);
+  transform: perspective(900px) rotateX(-4deg) scale(1.08);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 45% -20% -25%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .34;
+  background-image:
+    linear-gradient(rgba(49, 214, 255, .22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 214, 255, .22) 1px, transparent 1px);
+  background-size: 58px 58px;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: top center;
+  mask-image: linear-gradient(to bottom, black, transparent 80%);
+}
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .58; }
 a { color: inherit; text-decoration: none; }
-
-.editor-scrollbar { scrollbar-width: thin; scrollbar-color: #49534f transparent; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
+::selection { background: rgba(56,232,255,.34); color: #fff; }
+input, textarea, select { color-scheme: dark; }
+.editor-scrollbar { scrollbar-width: thin; scrollbar-color: #1d7897 transparent; }
+.frontier-glass {
+  background: linear-gradient(145deg, rgba(16,35,65,.88), rgba(4,12,27,.82));
+  border: 1px solid rgba(98,222,255,.25);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--glow-cyan), 0 18px 55px rgba(0,0,0,.35);
 }
+.frontier-grid {
+  isolation: isolate;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 32%, rgba(19,111,161,.18), transparent 55%),
+    linear-gradient(110deg, rgba(3,8,19,.78), rgba(5,15,32,.48) 48%, rgba(8,5,26,.76));
+}
+.frontier-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 0 8%, rgba(255,57,211,.48) 8.15%, transparent 8.5% 21%, rgba(42,224,255,.6) 21.15%, transparent 21.5% 77%, rgba(255,57,211,.45) 77.15%, transparent 77.5%),
+    repeating-linear-gradient(90deg, rgba(10,23,49,.6) 0 6%, transparent 6.2% 12.5%);
+  opacity: .42;
+  mask-image: linear-gradient(to bottom, black, transparent 96%);
+}
+.frontier-app-shell {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, rgba(3,8,19,.88), rgba(5,14,30,.82) 54%, rgba(9,5,27,.88)) !important;
+}
+.frontier-app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 10%, rgba(29,173,229,.16), transparent 45%),
+    linear-gradient(90deg, transparent 0 6%, rgba(255,53,211,.14) 6.2%, transparent 6.5% 18%, rgba(50,223,255,.14) 18.2%, transparent 18.5% 83%, rgba(255,53,211,.12) 83.2%, transparent 83.5%);
+}
+.frontier-3d-type, h1.frontier-3d-type, .frontier-3d-type h1 {
+  font-family: "Orbitron", "Arial Black", sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -.055em;
+  color: #f4fbff;
+  text-shadow:
+    0 1px 0 #b8f5ff,
+    0 2px 0 #65d8ed,
+    0 3px 0 #287d9d,
+    0 4px 0 #174768,
+    0 5px 0 #0b2a49,
+    0 8px 18px rgba(0,0,0,.72),
+    0 0 26px rgba(52,221,255,.34),
+    0 0 42px rgba(255,61,216,.16);
+  transform: perspective(600px) rotateX(5deg);
+  transform-origin: left center;
+}
+h1, h2, h3 { font-family: "Orbitron", "Rajdhani", sans-serif; }
+.frontier-app-shell button:not(:disabled), .frontier-grid button:not(:disabled) {
+  transition: transform .22s ease, box-shadow .22s ease, filter .22s ease, border-color .22s ease;
+}
+.frontier-app-shell button:not(:disabled):hover, .frontier-grid button:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.14);
+  box-shadow: 0 8px 26px rgba(23,207,255,.16), 0 0 0 1px rgba(65,223,255,.12);
+}
+.frontier-app-shell input, .frontier-app-shell textarea, .frontier-app-shell select,
+.frontier-grid input, .frontier-grid textarea, .frontier-grid select {
+  background-color: rgba(4,12,27,.82) !important;
+  border-color: rgba(77,202,241,.27) !important;
+  color: #eafaff !important;
+  box-shadow: inset 0 2px 12px rgba(0,0,0,.32);
+}
+.frontier-app-shell input:focus, .frontier-app-shell textarea:focus, .frontier-app-shell select:focus,
+.frontier-grid input:focus, .frontier-grid textarea:focus, .frontier-grid select:focus {
+  border-color: var(--cyan) !important;
+  box-shadow: 0 0 0 2px rgba(56,232,255,.14), 0 0 22px rgba(56,232,255,.12), inset 0 2px 12px rgba(0,0,0,.32);
+}
+.frontier-app-shell aside, .frontier-app-shell header {
+  backdrop-filter: blur(20px);
+}
+.frontier-app-shell [class*="rounded-xl"][class*="border"],
+.frontier-app-shell [class*="rounded-2xl"][class*="border"] {
+  box-shadow: 0 14px 36px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.035);
+}
+.frontier-copilot { background: linear-gradient(140deg, rgba(3,8,19,.96), rgba(5,14,31,.94) 56%, rgba(16,5,35,.96)) !important; }
+.frontier-copilot textarea { font-family: "Rajdhani", sans-serif; }
+@keyframes frontier-neon-pulse { 0%,100% { opacity:.62; filter:brightness(.9); } 50% { opacity:1; filter:brightness(1.3); } }
+@keyframes frontier-float { 0%,100% { transform:translate3d(0,0,0) rotateY(-7deg); } 50% { transform:translate3d(0,-9px,0) rotateY(7deg); } }
+.frontier-neon { animation: frontier-neon-pulse 4s ease-in-out infinite; }
+.frontier-float { animation: frontier-float 7s ease-in-out infinite; transform-style:preserve-3d; }
+@media (max-width: 700px) {
+  body::before { opacity:.42; }
+  body::after { opacity:.18; }
+  .frontier-3d-type, h1.frontier-3d-type, .frontier-3d-type h1 { letter-spacing:-.04em; text-shadow: 0 1px 0 #b8f5ff, 0 2px 0 #287d9d, 0 4px 10px rgba(0,0,0,.75), 0 0 18px rgba(52,221,255,.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+.frontier-city-scene {
+  position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; perspective:1100px; transform-style:preserve-3d;
+  background:radial-gradient(ellipse at 53% 43%,rgba(87,196,255,.25),transparent 34%),linear-gradient(180deg,rgba(4,10,24,.08),rgba(3,7,17,.76));
+}
+.frontier-city-haze { position:absolute; inset:0; background:linear-gradient(90deg,rgba(3,7,17,.74),transparent 42%,rgba(3,7,17,.28)),radial-gradient(ellipse at 50% 70%,rgba(255,45,210,.16),transparent 38%); filter:blur(16px); }
+.frontier-city-tower {
+ position:absolute; bottom:-5%; width:12%; height:70%; border:1px solid rgba(93,220,255,.24);
+ background:repeating-linear-gradient(0deg,transparent 0 13px,rgba(56,224,255,.22) 14px,transparent 16px 27px),repeating-linear-gradient(90deg,rgba(8,19,43,.96) 0 13px,rgba(31,59,94,.85) 14px 15px,rgba(5,13,31,.96) 17px 27px);
+ box-shadow:inset 0 0 30px rgba(0,0,0,.8),0 0 28px rgba(35,210,255,.10); transform-style:preserve-3d;
+}
+.frontier-city-tower::before { content:""; position:absolute; top:0; right:-18px; width:18px; height:100%; transform:skewY(-28deg); transform-origin:left top; background:repeating-linear-gradient(0deg,rgba(255,49,211,.26) 0 2px,#08152d 3px 21px); border-right:1px solid rgba(255,61,216,.36); filter:drop-shadow(8px 0 12px rgba(255,45,210,.14)); }
+.frontier-city-tower::after { content:""; position:absolute; top:8%; left:18%; width:3px; height:46%; background:linear-gradient(transparent,#45edff,transparent); box-shadow:0 0 12px #38e8ff,0 0 24px rgba(56,232,255,.7); }
+.tower-a { left:-2%; height:86%; width:15%; transform:rotateY(24deg) skewY(-2deg); opacity:.92; }
+.tower-b { left:15%; height:72%; width:13%; transform:rotateY(17deg); opacity:.8; }
+.tower-c { left:31%; height:96%; width:14%; transform:rotateY(10deg); opacity:.72; }
+.tower-d { left:48%; height:62%; width:12%; transform:rotateY(-9deg); opacity:.7; }
+.tower-e { left:64%; height:83%; width:15%; transform:rotateY(-16deg); opacity:.84; }
+.tower-f { left:82%; height:100%; width:14%; transform:rotateY(-22deg); opacity:.9; }
+.tower-g { left:94%; height:68%; width:13%; transform:rotateY(-28deg); opacity:.74; }
+.frontier-flying-car {
+ position:absolute; top:34%; left:51%; width:126px; height:25px; border-radius:70% 22% 55% 40%; transform:translateX(-50%) rotate(-7deg) rotateY(-22deg);
+ background:linear-gradient(165deg,#f8caff 0%,#762e91 17%,#111a36 45%,#050a19 75%,#ff50d8 100%); border:1px solid rgba(255,126,235,.78);
+ box-shadow:0 10px 24px rgba(0,0,0,.65),0 0 22px rgba(255,52,215,.54),0 0 46px rgba(56,232,255,.18); animation:frontier-float 6s ease-in-out infinite;
+}
+.frontier-flying-car::before { content:""; position:absolute; left:27%; top:-12px; width:48%; height:19px; border-radius:90% 90% 18% 18%; transform:skewX(-18deg); background:linear-gradient(160deg,rgba(211,250,255,.92),rgba(41,104,151,.55) 40%,rgba(8,16,35,.95) 75%); border:1px solid rgba(112,229,255,.68); }
+.frontier-flying-car::after { content:""; position:absolute; right:8%; bottom:3px; width:22px; height:3px; border-radius:50%; background:#ff56dd; box-shadow:0 0 12px 4px rgba(255,56,215,.72); }
+.frontier-flying-car span { position:absolute; left:12%; bottom:-8px; width:72%; height:4px; background:linear-gradient(90deg,transparent,#39eaff,transparent); filter:blur(3px); }
+.frontier-city-floor { position:absolute; left:-25%; right:-25%; bottom:-52%; height:70%; background-image:linear-gradient(rgba(49,220,255,.26) 1px,transparent 1px),linear-gradient(90deg,rgba(49,220,255,.26) 1px,transparent 1px); background-size:48px 48px; transform:rotateX(68deg); transform-origin:top center; mask-image:linear-gradient(to bottom,black,transparent 75%); }
+.frontier-city-scene + * { position:relative; z-index:1; }
+.frontier-city-scene ~ * { position:relative; z-index:1; }
+.frontier-app-shell > .frontier-city-scene ~ aside,.frontier-app-shell > .frontier-city-scene ~ main { position:relative; z-index:1; }
+@media(max-width:700px){.frontier-city-tower{opacity:.38}.frontier-flying-car{transform:translateX(-50%) scale(.72) rotate(-7deg)}}
+
+/* Real-time WebGL environment: shared by login, dashboard, editor, settings and Copilot. */
+.frontier-3d-canvas{position:fixed;inset:0;width:100vw;height:100dvh;z-index:0;display:block;pointer-events:none;opacity:.96;background:radial-gradient(ellipse at 50% 35%,#102849,#030711 72%)}
+body>div,body>main,body>section{position:relative;z-index:1}
+.frontier-app-shell{background:rgba(3,7,17,.18)!important}
+.frontier-auth-hero{background:linear-gradient(90deg,rgba(3,8,20,.36),rgba(4,12,28,.12))!important;backdrop-filter:blur(1px)}
+.frontier-auth-panel{background:linear-gradient(135deg,rgba(4,10,23,.64),rgba(8,13,31,.38))!important;backdrop-filter:blur(7px)}
+.frontier-app-shell>aside{background:rgba(5,13,29,.76)!important;backdrop-filter:blur(18px)}
+.frontier-app-shell>main>header{background:rgba(5,13,29,.62)!important;backdrop-filter:blur(20px)}
+@media(max-width:1023px){.frontier-auth-panel{background:rgba(4,10,23,.48)!important}}
+@media(prefers-reduced-motion:reduce){.frontier-3d-canvas{opacity:.72}}
+
+/* Volumetric controls and floating glass panels for the complete product UI. */
+.frontier-auth-panel>div{padding:clamp(22px,3vw,34px);border:1px solid rgba(86,220,255,.25);border-radius:26px;background:linear-gradient(145deg,rgba(8,23,47,.82),rgba(8,10,29,.72));box-shadow:0 28px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(220,250,255,.12),0 0 42px rgba(37,194,255,.12);backdrop-filter:blur(22px);transform:perspective(1100px) rotateY(-2deg);transform-style:preserve-3d}
+.frontier-auth-panel h2,.frontier-app-shell h1,.frontier-app-shell h2{ text-shadow:0 1px 0 rgba(177,246,255,.8),0 2px 0 rgba(38,115,157,.72),0 5px 16px rgba(0,0,0,.7),0 0 26px rgba(43,211,255,.22)}
+.frontier-auth-panel input{box-shadow:inset 0 3px 9px rgba(0,0,0,.5),0 1px 0 rgba(158,239,255,.08)!important;transform:translateZ(8px)}
+.frontier-auth-panel form button[type=submit],.frontier-app-shell button[class*="bg-gradient"],.frontier-app-shell button[class*="bg-[#0ea5c6]"]{border:1px solid rgba(147,241,255,.48);box-shadow:0 5px 0 rgba(5,46,74,.9),0 9px 24px rgba(0,0,0,.48),0 0 26px rgba(39,218,255,.26),inset 0 1px 0 rgba(255,255,255,.36);transform:translateY(-2px);text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.frontier-app-shell [class*="rounded-xl"][class*="border"],.frontier-app-shell [class*="rounded-2xl"][class*="border"]{border-color:rgba(91,210,255,.22)!important;box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px 0 rgba(212,246,255,.08),0 0 18px rgba(32,185,255,.045);backdrop-filter:blur(13px)}
+.frontier-app-shell main>div>div>div[class*="rounded-xl"]{background:linear-gradient(145deg,rgba(11,28,54,.82),rgba(6,13,31,.82))!important}
+.frontier-auth-hero h1{max-width:680px}
+@media(max-width:1023px){.frontier-auth-panel>div{transform:none;padding:26px 22px}}
+@media(prefers-reduced-motion:no-preference){.frontier-auth-panel>div{animation:frontier-panel-hover 8s ease-in-out infinite}@keyframes frontier-panel-hover{0%,100%{transform:perspective(1100px) rotateY(-2deg) translateY(0)}50%{transform:perspective(1100px) rotateY(1deg) translateY(-7px)}}}
