@@ -11,7 +11,7 @@ const starterPrompts = ["Aiutami a progettare una nuova applicazione", "Analizza
 function newThread(): Thread { return { id: crypto.randomUUID(), title: "Nuova conversazione", updatedAt: Date.now(), messages: [] }; }
 function timestampNow() { return Date.now(); }
 
-export default function StandaloneCopilot() {
+export default function StandaloneCopilot({ embedded = false }: { embedded?: boolean }) {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
@@ -129,7 +129,7 @@ export default function StandaloneCopilot() {
   }
 
   return (
-    <main className="frontier-app-shell frontier-copilot flex h-[100dvh] overflow-hidden bg-[#101411] text-[#edf2ed]">
+    <main className={`frontier-app-shell frontier-copilot flex ${embedded ? "h-full min-h-0" : "h-[100dvh]"} overflow-hidden bg-[#101411] text-[#edf2ed]`}>
       {sidebarOpen && <button aria-label="Chiudi menu" className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setSidebarOpen(false)} />}
       <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-40 flex w-[286px] flex-col border-r border-white/[.08] bg-[#171d19] p-3 transition-transform md:relative md:z-10 md:translate-x-0`}>
         <div className="flex h-12 items-center justify-between px-2">
