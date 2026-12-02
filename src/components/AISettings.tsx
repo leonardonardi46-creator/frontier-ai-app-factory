@@ -89,12 +89,12 @@ export default function AISettings() {
   if (loading) return <main className="min-h-screen bg-[#070b16] p-6 text-sm text-[#91a5c2]">Caricamento impostazioni AI…</main>;
 
   return (
-    <main className="min-h-screen bg-[#070b16] px-4 py-8 text-[#d7e8ff] sm:px-6">
+    <main className="frontier-app-shell min-h-screen bg-[#070b16] px-4 py-8 text-[#d7e8ff] sm:px-6">
       <div className="mx-auto max-w-3xl">
         <Link href="/" className="text-xs font-medium text-[#557362] underline">← Torna a FRONTIER</Link>
         <header className="mt-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#91a5c2]">Impostazioni app</p>
-          <h1 className="mt-2 text-2xl font-semibold">AI e modelli</h1>
+          <h1 className="frontier-3d-type mt-2 text-2xl font-semibold">AI e modelli</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#91a5c2]">Scegli quali modelli tenere disponibili e imposta un modello predefinito per ogni funzione. Le preferenze sono salvate nel tuo account, non soltanto nella sessione corrente.</p>
         </header>
 
