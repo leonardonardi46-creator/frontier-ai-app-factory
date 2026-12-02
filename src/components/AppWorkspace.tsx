@@ -43,7 +43,7 @@ function Logo({ small = false }: { small?: boolean }) {
       <div className={`${small ? "h-8 w-8" : "h-10 w-10"} grid place-items-center rounded-xl bg-[#0ea5c6] text-white`}>
         <Command size={small ? 17 : 20} strokeWidth={2.2} />
       </div>
-      {!small && <span className="text-[15px] font-semibold tracking-[-.03em]">frontier<span className="text-[#62dce8]">/</span></span>}
+      {!small && <span className="frontier-brand text-[15px] font-black">FRONTIER<span className="ml-1 text-[#ff8fc5]">/</span></span>}
     </div>
   );
 }
