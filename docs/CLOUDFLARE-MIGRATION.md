@@ -49,7 +49,7 @@ npm run cf:build
 npm run cf:preview
 ```
 
-After the Workers Paid plan is active, Cloudflare resources are authorized, secrets are configured, and the preview is accepted:
+After the Workers Paid plan is active, Cloudflare resources are authorized, secrets are configured, and the preview is accepted, deploy with:
 
 ```bash
 npm run cf:deploy
