@@ -48,3 +48,19 @@ jobs:
           fi
           npm run cf:build
           npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
+      - name: Smoke test Cloudflare workerd runtime (no deployment)
+        run: |
+          printf 'DATABASE_URL=%s\nNEXTJS_ENV=production\n' "$DATABASE_URL" > .dev.vars
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/frontier-wrangler.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true; rm -f .dev.vars' EXIT
+          status=""
+          for attempt in $(seq 1 45); do
+            status=$(curl -sS -o /tmp/frontier-auth-response -w '%{http_code}' http://127.0.0.1:8787/api/auth/me || true)
+            if [ "$status" = "401" ]; then break; fi
+            if ! kill -0 "$worker_pid" 2>/dev/null; then cat /tmp/frontier-wrangler.log; exit 1; fi
+            sleep 1
+          done
+          if [ "$status" != "401" ]; then cat /tmp/frontier-wrangler.log; cat /tmp/frontier-auth-response || true; exit 1; fi
+          status=$(curl -sS -o /tmp/frontier-preview-response -w '%{http_code}' -X POST -H 'Origin: http://127.0.0.1:8787' -H 'Content-Type: application/json' --data '{"code":"export default function App(){return <div>OK</div>}"}' http://127.0.0.1:8787/api/projects/runtime-smoke/preview || true)
+          if [ "$status" != "401" ]; then cat /tmp/frontier-wrangler.log; cat /tmp/frontier-preview-response || true; exit 1; fi

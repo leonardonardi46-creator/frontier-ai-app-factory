@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 
 # Cloudflare OpenNext build output
 .open-next
+
+# Local Cloudflare Worker variables (never commit secrets)
+.dev.vars
