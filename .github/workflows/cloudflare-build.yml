@@ -45,7 +45,7 @@ jobs:
           }
           trap cleanup EXIT
           for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/frontier-health.json 2>/dev/null; then
+            if curl --compressed -fsS http://127.0.0.1:3000/api/health > /tmp/frontier-health.json 2>/dev/null; then
               cat /tmp/frontier-health.json
               grep -q '"status":"ok"' /tmp/frontier-health.json
               exit 0
