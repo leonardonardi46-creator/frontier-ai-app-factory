@@ -1,6 +1,11 @@
 import * as esbuild from "esbuild-wasm/esm/browser.js";
 
+const forbiddenImport = /^\s*import\b|\bimport\s*\(|\bexport\s+(?:\{|\*)[\s\S]*?\s+from\s*["']?/m;
+
 export async function bundlePreviewSource(source: string): Promise<string> {
+  if (forbiddenImport.test(source)) {
+    throw new Error("Imports are not allowed in isolated previews.");
+  }
   const result = await esbuild.build({
     stdin: {
       contents: `import App from "virtual:frontier-app";\nconst root = ReactDOM.createRoot(document.getElementById("root"));\nroot.render(React.createElement(App));`,
