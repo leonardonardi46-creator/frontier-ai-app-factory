@@ -1,51 +1,70 @@
-# Cloudflare Workers migration
+# Cloudflare Containers migration
 
-## Scope and safety
+## Architecture
 
-This migration branch is isolated from `main` and the existing Vercel PR. It starts from the verified application commit `04cbb3e86728a4e27a19c0512d85e04a009b4d86`. It does not change Production, migrate database records, create Cloudflare resources, or copy/delete user files.
+This branch uses Cloudflare Workers with the Durable Object Container API to run the existing Next.js standalone Docker image. It deliberately does not use OpenNext: the application needs a full Node.js process and native `esbuild` for its server-side preview compiler.
 
-The current path uses the OpenNext Cloudflare adapter because this is an existing Next.js application and the adapter is documented for maintaining existing Next.js projects. Cloudflare currently recommends vinext for new Next.js deployments, but vinext is in beta; revisit it only after the app's compatibility checks pass.
+- Worker gateway: `cloudflare/worker.js`
+- Container image: existing `Dockerfile`
+- App port: `3000`
+- Readiness probe: `GET /api/health`
+- Container instance: `standard-1` (0.5 vCPU, 4 GiB RAM, 8 GB disk)
+- Inactivity timeout: 10 minutes
+- Outbound internet: enabled for PostgreSQL, AI APIs and temporary Blob storage
+- Observability: enabled
+- Durable Object namespace: `FRONTIER_APP`
 
-## Current configuration
+The Worker forwards the original request to the container and preserves the external origin in `APP_URL` for the app's same-origin/CSRF checks. If a custom domain is added later, configure `APP_URL` to that canonical origin and use it consistently.
 
-- Worker entry: `.open-next/worker.js`
-- Static assets: `.open-next/assets`, binding `ASSETS`
-- Node compatibility: `nodejs_compat`
-- Outbound public API fetches: `global_fetch_strictly_public` (required for the app's NVIDIA/OpenAI/Anthropic API calls)
-- Compatibility date: `2026-12-02`
-- Worker observability: enabled
-- No Cloudflare account IDs, tokens, database credentials, or AI API keys are committed.
+## Safety
 
-## Required verification before deployment
+- This branch is stacked on PR #8 and does not change `main` or Production.
+- The compatibility workflow builds the Docker image and performs a Wrangler dry-run only. It never deploys.
+- No Cloudflare account resources, billing plan, secrets, database, or user files are changed by these commits.
+- No database migration or data copy is performed.
 
-1. Run the GitHub Actions workflow `Cloudflare compatibility build`.
-2. Resolve every build or dry-run error; a successful Next.js build alone is not sufficient.
-3. Verify the preview compiler. The current app imports native `esbuild` in server routes and explicitly externalizes it. Native Node binaries and process spawning are not assumed to work in Workers. The `Run Preview` and AI generation compile paths must pass real Worker-runtime tests before production.
-4. Configure a PostgreSQL connection. The existing Prisma PostgreSQL adapter can use the Workers Node.js compatibility socket APIs; Cloudflare Hyperdrive is recommended for connection pooling. Do not change or migrate the existing database during this phase.
-5. Configure server-side secrets: `DATABASE_URL`, `APP_URL`, and the AI provider keys actually used by the app. Never add them to Git.
-6. Private attachments currently use `@vercel/blob`. They remain an external dependency in this first compatibility phase. A later R2 migration must preserve private access, ownership checks, expiration, and large/multipart uploads; R2 presigned URLs do not support HTML-form POST multipart uploads.
-7. Deploy only to a separate Workers preview/staging environment after all tests pass. Do not route a custom domain or change Production until explicit acceptance.
+## Plan and cost
 
-## Local commands
+Cloudflare Containers are available on Workers Paid, not the Free plan. Workers Paid starts at USD 5/month and includes monthly Container allowances; additional active CPU, memory, disk and egress usage is billed separately. Review current Cloudflare pricing before enabling the service. This branch selects `standard-1` for the container and does not activate or purchase the plan.
 
-Install the adapter and Wrangler as development dependencies (this updates the local lockfile):
+## Required Cloudflare secrets
+
+Configure these as Worker secrets (never commit them):
+
+- `DATABASE_URL` — existing PostgreSQL connection string.
+- `NVIDIA_API_KEY` — required for the default AI provider.
+- `APP_URL` — optional canonical public origin; if omitted, the Worker uses the first request's origin when starting the container.
+- `BLOB_READ_WRITE_TOKEN` — temporary existing private attachment storage dependency.
+- Optional: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OLLAMA_BASE_URL`, and the model settings used by the app.
+
+The Worker passes only the allowlisted application variables into the container. Do not pass the Cloudflare API token into the app container.
+
+## Local verification and deployment
+
+A Docker-compatible engine is required. Cloudflare's deployment flow builds and pushes the image from the Dockerfile.
 
 ```bash
-npm install --save-dev @opennextjs/cloudflare wrangler
-npm run db:generate
-npx opennextjs-cloudflare build
-npx opennextjs-cloudflare preview
+npm ci
+npm run cf:build
+npm run cf:preview
 ```
 
-Deploying is intentionally not automated by the compatibility workflow. After a Cloudflare account, Worker, database connection, secrets, and preview compiler are configured and verified, deploy manually with:
+After the Workers Paid plan is active, Cloudflare resources are authorized, secrets are configured, and the preview is accepted:
 
 ```bash
-npx opennextjs-cloudflare deploy
+npm run cf:deploy
 ```
 
-## Current known blockers
+The first deployment can take several minutes while Cloudflare provisions the container. The Worker may respond before the container is ready; the gateway retries the health endpoint before forwarding traffic.
 
-- No Cloudflare account connection or deployment credential is available to this automation session; resource creation and a live deployment cannot be claimed.
-- The server-side native `esbuild` preview compiler is a runtime compatibility risk and is not yet verified in Workers.
-- The Vercel Blob attachment store has not yet been replaced by R2.
-- PostgreSQL/Prisma is configured in the app, but a Cloudflare Hyperdrive binding and production secret have not been provisioned.
+## Remaining provider dependency
+
+The application still uses `@vercel/blob` for private attachments. This does not prevent the app itself from running on Cloudflare Containers, but it means attachment storage is not yet fully migrated away from Vercel. A separate R2 migration must preserve project ownership checks, private access, streaming downloads, expiration, and large/multipart uploads before the Vercel Blob dependency can be removed.
+
+## Current blockers
+
+- No Cloudflare account connection or deployment credential is available in this session; no live deployment is claimed.
+- Workers Paid activation and its cost require the account owner's approval.
+- Cloudflare Worker secrets and the existing PostgreSQL connection must be configured.
+- The GitHub Actions Docker build and Wrangler dry-run must pass before deployment.
+- R2 replacement remains a separate phase; Vercel Blob is still used for private attachments.
