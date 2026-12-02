@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSessionToken, hashSessionToken, hasRole } from "./auth-core";
+import { createSessionToken, hashSessionToken, hasRole, isSameOrigin } from "./auth-core";
 import { credentialsSchema, requirementCreateSchema } from "./schemas";
 
 describe("session token helpers", () => {
@@ -35,5 +35,29 @@ describe("request validation", () => {
     expect(requirementCreateSchema.safeParse({ title: " " }).success).toBe(false);
     expect(requirementCreateSchema.safeParse({ title: "A useful requirement" }).success).toBe(true);
     expect(requirementCreateSchema.safeParse({ title: "x".repeat(201) }).success).toBe(false);
+  });
+});
+
+
+describe("same-origin request protection", () => {
+  it("accepts the exact origin of the active deployment alias", () => {
+    const request = new Request("https://frontier-ai-app-factory-leonardonardi46-creator.vercel.app/api/auth/login", {
+      method: "POST",
+      headers: { origin: "https://frontier-ai-app-factory-leonardonardi46-creator.vercel.app" },
+    });
+    expect(isSameOrigin(request)).toBe(true);
+  });
+
+  it("rejects cross-origin browser mutations", () => {
+    const request = new Request("https://frontier-ai-app-factory.vercel.app/api/auth/login", {
+      method: "POST",
+      headers: { origin: "https://attacker.example" },
+    });
+    expect(isSameOrigin(request)).toBe(false);
+  });
+
+  it("rejects malformed origins and permits non-browser requests without Origin", () => {
+    expect(isSameOrigin(new Request("https://frontier.example/api/auth/login", { headers: { origin: "not a url" } }))).toBe(false);
+    expect(isSameOrigin(new Request("https://frontier.example/api/auth/login"))).toBe(true);
   });
 });
