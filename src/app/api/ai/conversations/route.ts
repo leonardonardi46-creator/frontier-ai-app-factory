@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ const conversationSchema = z.object({
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  const conversations = await db.copilotConversation.findMany({
+  const conversations = await getDb().copilotConversation.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
     take: 40,
@@ -36,7 +36,7 @@ export async function PUT(request: Request) {
   if (!user) return unauthorized();
   try {
     const input = conversationSchema.parse(await readJson(request));
-    await db.$transaction(async (tx) => {
+    await getDb().$transaction(async (tx) => {
       const existing = await tx.copilotConversation.findFirst({
         where: { id: input.id, userId: user.id }, select: { id: true },
       });

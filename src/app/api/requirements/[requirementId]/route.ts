@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { requirementUpdateSchema } from "@/lib/schemas";
 
@@ -13,7 +13,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   try {
     const { requirementId } = await params;
     const data = requirementUpdateSchema.parse(await readJson(request));
-    const access = await db.requirement.findFirst({
+    const access = await getDb().requirement.findFirst({
       where: {
         id: requirementId,
         project: { ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },
@@ -21,7 +21,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       select: { id: true },
     });
     if (!access) return NextResponse.json({ error: "Requirement not found" }, { status: 404 });
-    const requirement = await db.requirement.update({ where: { id: requirementId }, data });
+    const requirement = await getDb().requirement.update({ where: { id: requirementId }, data });
     return NextResponse.json({ requirement });
   } catch (error) {
     return apiError(error);
@@ -33,7 +33,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
   const { requirementId } = await params;
-  const result = await db.requirement.deleteMany({
+  const result = await getDb().requirement.deleteMany({
     where: {
       id: requirementId,
       project: { ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },

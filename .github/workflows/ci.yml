@@ -51,6 +51,7 @@ jobs:
       - name: Integration test Cloudflare workerd runtime (no deployment)
         run: |
           printf 'DATABASE_URL=%s\nAPP_URL=http://127.0.0.1:8787\nAI_PROVIDER=openai\nOPENAI_API_KEY=\nANTHROPIC_API_KEY=\nNEXTJS_ENV=production\n' "$DATABASE_URL" > .dev.vars
+          export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL"
           npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/frontier-wrangler.log 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true; rm -f .dev.vars' EXIT
@@ -62,4 +63,7 @@ jobs:
             sleep 1
           done
           if [ "$status" != "200" ]; then cat /tmp/frontier-wrangler.log; cat /tmp/frontier-worker-ready || true; exit 1; fi
-          TEST_BASE_URL=http://127.0.0.1:8787 node scripts/integration-test.mjs
+          if ! TEST_BASE_URL=http://127.0.0.1:8787 node scripts/integration-test.mjs; then
+            cat /tmp/frontier-wrangler.log
+            exit 1
+          fi

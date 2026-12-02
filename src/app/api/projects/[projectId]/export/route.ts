@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { unauthorized } from "@/lib/http";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
   const { projectId } = await params;
-  const project = await db.project.findFirst({
+  const project = await getDb().project.findFirst({
     where: { id: projectId, ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },
     include: { requirements: { orderBy: { createdAt: "asc" } } },
   });

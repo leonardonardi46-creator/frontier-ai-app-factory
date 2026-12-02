@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { forbidden, readJson, unauthorized } from "@/lib/http";
 
 const modelId = z.string().trim().max(200).regex(/^[A-Za-z0-9._/-]*$/);
@@ -28,7 +28,7 @@ function normalize(value: unknown) {
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  const record = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
+  const record = await getDb().user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
   return NextResponse.json({ preferences: normalize(record?.aiPreferences) });
 }
 
@@ -39,6 +39,6 @@ export async function PUT(request: Request) {
   const parsed = preferencesSchema.safeParse(await readJson(request));
   if (!parsed.success) return NextResponse.json({ error: "Preferenze AI non valide" }, { status: 400 });
   const saved = { ...parsed.data, pinnedModels: [...new Set(parsed.data.pinnedModels)] };
-  await db.user.update({ where: { id: user.id }, data: { aiPreferences: saved } });
+  await getDb().user.update({ where: { id: user.id }, data: { aiPreferences: saved } });
   return NextResponse.json({ preferences: saved });
 }

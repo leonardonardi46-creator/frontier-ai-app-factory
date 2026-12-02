@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
 import { loadAttachments } from "@/lib/ai/attachments";
 import { AIProviderError, NvidiaProvider, type NvidiaMessage } from "@/lib/ai/provider";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { aiChatSchema } from "@/lib/schemas";
 
@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   try {
     const { projectId } = await params;
     const input = aiChatSchema.parse(await readJson(request));
-    const project = await db.project.findFirst({
+    const project = await getDb().project.findFirst({
       where: { id: projectId, ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },
       select: { id: true },
     });
@@ -27,7 +27,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "The latest chat message must be from the user" }, { status: 400 });
     }
 
-    const userSettings = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
+    const userSettings = await getDb().user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
     const savedModels = (userSettings?.aiPreferences as { models?: { chat?: string; vision?: string } } | null)?.models;
     const attachments = await loadAttachments(projectId, input.attachments);
     const messages: NvidiaMessage[] = [

@@ -5,7 +5,7 @@ import {
 } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { attachmentReferenceSchema } from "@/lib/schemas";
 
@@ -13,7 +13,7 @@ type RouteContext = { params: Promise<{ projectId: string }> };
 const MAX_BLOB_SIZE = 5 * 1024 ** 4;
 
 async function getOwnedProject(projectId: string, user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>) {
-  return db.project.findFirst({
+  return getDb().project.findFirst({
     where: { id: projectId, ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },
     select: { id: true },
   });

@@ -16,5 +16,13 @@
       "enabled": true,
       "head_sampling_rate": 0.1
     }
-  }
+  },
+  // Replace this placeholder with a real Hyperdrive configuration ID before deployment.
+  // Local Wrangler tests use CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
 }

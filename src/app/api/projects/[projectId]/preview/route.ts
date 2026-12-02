@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { apiError, forbidden, unauthorized } from "@/lib/http";
 import { PreviewCompileError, validatePreviewSource } from "@/lib/preview";
 
@@ -17,7 +17,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   try {
     const { projectId } = await params;
     const { code } = previewSchema.parse(await request.json());
-    const project = await db.project.findFirst({
+    const project = await getDb().project.findFirst({
       where: { id: projectId, ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },
       select: { id: true },
     });

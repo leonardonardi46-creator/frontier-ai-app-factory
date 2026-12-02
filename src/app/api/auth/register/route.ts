@@ -1,7 +1,7 @@
 import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { createSession, isSameOrigin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson } from "@/lib/http";
 import { credentialsSchema } from "@/lib/schemas";
 
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const { email, password } = credentialsSchema.parse(await readJson(request));
     const passwordHash = await hash(password, 12);
-    const user = await db.user.create({
+    const user = await getDb().user.create({
       data: { email, passwordHash },
       select: { id: true, email: true, role: true },
     });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
 import { readJson, forbidden, unauthorized } from "@/lib/http";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
   try {
     const input = inputSchema.parse(await readJson(request));
-    const saved = await db.user.findUnique({
+    const saved = await getDb().user.findUnique({
       where: { id: user.id },
       select: { aiPreferences: true },
     });

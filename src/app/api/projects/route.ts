@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { PROJECT_STARTER_CODE } from "@/lib/project-template";
 import { projectCreateSchema } from "@/lib/schemas";
@@ -8,7 +8,7 @@ import { projectCreateSchema } from "@/lib/schemas";
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  const projects = await db.project.findMany({
+  const projects = await getDb().project.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
     include: { _count: { select: { requirements: true, checkpoints: true } } },
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (!user) return unauthorized();
   try {
     const data = projectCreateSchema.parse(await readJson(request));
-    const project = await db.project.create({
+    const project = await getDb().project.create({
       data: {
         ...data,
         userId: user.id,
