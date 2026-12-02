@@ -11,9 +11,9 @@ const inputSchema = z.object({
 
 function safeDetail(value: string) {
   return value
-    .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
+    .replace(/Bearer\s+\\S+/gi, "Bearer [redacted]")
     .replace(/nvapi-[A-Za-z0-9_-]+/gi, "[redacted]")
-    .replace(/(api[_-]?key|token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[redacted]")
+    .replace(/(api[_-]?key|token|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
     .slice(0, 900);
 }
 
@@ -155,6 +155,6 @@ export async function POST(request: Request) {
       ok: false,
       stage: "request",
       error: error instanceof Error ? error.message : "Test NVIDIA non riuscito",
-    }, { status: 400 });
+    }, { status: 502 });
   }
 }
