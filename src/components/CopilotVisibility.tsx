@@ -77,6 +77,13 @@ export function CopilotVisibility() {
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (lockedRef.current || event.button !== 0 || (event.target as HTMLElement).closest("[data-copilot-lock]")) return;
     const rect = event.currentTarget.getBoundingClientRect();
+    event.preventDefault();
+    // Normalize the default bottom/right anchor before beginning a drag.
+    event.currentTarget.style.left = `${rect.left}px`;
+    event.currentTarget.style.top = `${rect.top}px`;
+    event.currentTarget.style.right = "auto";
+    event.currentTarget.style.bottom = "auto";
+    event.currentTarget.style.transform = "translate3d(0, 0, 0)";
     drag.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -91,9 +98,13 @@ export function CopilotVisibility() {
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
-    const dx = event.clientX - current.startX;
-    const dy = event.clientY - current.startY;
-    if (Math.abs(dx) + Math.abs(dy) > 3) current.moved = true;
+    event.preventDefault();
+    // Use the newest coalesced touch sample when the browser provides one.
+    const samples = event.nativeEvent.getCoalescedEvents?.() ?? [];
+    const sample = samples.length ? samples[samples.length - 1] : event;
+    const dx = sample.clientX - current.startX;
+    const dy = sample.clientY - current.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 1.5) current.moved = true;
     if (!current.moved) return;
 
     const next = clampPosition(
@@ -103,12 +114,11 @@ export function CopilotVisibility() {
       event.currentTarget,
     );
     positionRef.current = next;
-    // Update the fixed element directly during the gesture to avoid React render
-    // latency; React state is synchronized once the pointer is released.
-    event.currentTarget.style.left = `${next.x}px`;
-    event.currentTarget.style.top = `${next.y}px`;
-    event.currentTarget.style.right = "auto";
-    event.currentTarget.style.bottom = "auto";
+    // Move on the compositor so the launcher tracks the finger without
+    // waiting for React or repeatedly triggering layout during the gesture.
+    const moveX = next.x - current.originX;
+    const moveY = next.y - current.originY;
+    event.currentTarget.style.transform = `translate3d(${moveX}px, ${moveY}px, 0)`;
   }
 
   function onPointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -124,6 +134,11 @@ export function CopilotVisibility() {
         event.currentTarget,
       );
       positionRef.current = finalPosition;
+      event.currentTarget.style.left = `${finalPosition.x}px`;
+      event.currentTarget.style.top = `${finalPosition.y}px`;
+      event.currentTarget.style.right = "auto";
+      event.currentTarget.style.bottom = "auto";
+      event.currentTarget.style.transform = "none";
       setPosition(finalPosition);
       save(finalPosition, lockedRef.current);
     }
