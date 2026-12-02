@@ -550,3 +550,14 @@ body:has(.frontier-auth-screen)::after {
     background: #080c13 !important;
   }
 }
+
+
+/* FRONTIER black workspace: remove decorative backdrops and make the canvas genuinely black. */
+html, body { background: #000 !important; background-image: none !important; }
+body::before, body::after, .frontier-3d-canvas, .frontier-city-scene, .frontier-city-haze, .frontier-city-tower, .frontier-flying-car, .frontier-city-floor { display: none !important; }
+.frontier-grid, .frontier-app-shell, .frontier-app-shell::before, .frontier-auth-screen, .frontier-auth-hero, .frontier-auth-panel, .frontier-copilot { background: #000 !important; background-image: none !important; }
+.frontier-glass { background: #080808 !important; backdrop-filter: none !important; }
+.frontier-app-shell aside, .frontier-app-shell header { backdrop-filter: none !important; }
+html[data-frontier-compact="true"] .frontier-app-shell [class*="p-5"], html[data-frontier-compact="true"] .frontier-app-shell [class*="p-6"] { padding: .8rem !important; }
+html[data-frontier-compact="true"] .frontier-app-shell [class*="gap-5"] { gap: .75rem !important; }
+html[data-frontier-reduce-motion="true"] *, html[data-frontier-reduce-motion="true"] *::before, html[data-frontier-reduce-motion="true"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
