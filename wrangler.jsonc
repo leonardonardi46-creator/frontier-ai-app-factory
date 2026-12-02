@@ -18,11 +18,13 @@
     }
   },
   // Verified Cloudflare Hyperdrive configuration for the Neon production database.
-  // Local Wrangler tests use CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+  // remote:true lets Wrangler's local platform proxy use the deployed Hyperdrive binding;
+  // no local database URL or credential is stored in this repository.
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "8f3435be58f040b9b2969e8892822e00"
+      "id": "8f3435be58f040b9b2969e8892822e00",
+      "remote": true
     }
   ]
 }
