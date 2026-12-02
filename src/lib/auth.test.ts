@@ -61,3 +61,21 @@ describe("same-origin request protection", () => {
     expect(isSameOrigin(new Request("https://frontier.example/api/auth/login"))).toBe(true);
   });
 });
+
+
+describe("configured same-origin protection", () => {
+  it("accepts the explicitly configured application origin behind a local proxy", () => {
+    const previous = process.env.APP_URL;
+    process.env.APP_URL = "http://127.0.0.1:31000";
+    try {
+      const request = new Request("http://localhost:3000/api/auth/register", {
+        method: "POST",
+        headers: { origin: "http://127.0.0.1:31000" },
+      });
+      expect(isSameOrigin(request)).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = previous;
+    }
+  });
+});
