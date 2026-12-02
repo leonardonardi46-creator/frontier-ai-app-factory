@@ -86,53 +86,53 @@ export default function AISettings() {
     setPreferences((current) => ({ ...current, models, pinnedModels }));
   }
 
-  if (loading) return <main className="min-h-screen bg-[#f6f7f5] p-6 text-sm text-[#66736a]">Caricamento impostazioni AI…</main>;
+  if (loading) return <main className="min-h-screen bg-[#070b16] p-6 text-sm text-[#91a5c2]">Caricamento impostazioni AI…</main>;
 
   return (
-    <main className="min-h-screen bg-[#f6f7f5] px-4 py-8 text-[#34463c] sm:px-6">
+    <main className="min-h-screen bg-[#070b16] px-4 py-8 text-[#d7e8ff] sm:px-6">
       <div className="mx-auto max-w-3xl">
         <Link href="/" className="text-xs font-medium text-[#557362] underline">← Torna a FRONTIER</Link>
         <header className="mt-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#718477]">Impostazioni app</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#91a5c2]">Impostazioni app</p>
           <h1 className="mt-2 text-2xl font-semibold">AI e modelli</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#77847b]">Scegli quali modelli tenere disponibili e imposta un modello predefinito per ogni funzione. Le preferenze sono salvate nel tuo account, non soltanto nella sessione corrente.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#91a5c2]">Scegli quali modelli tenere disponibili e imposta un modello predefinito per ogni funzione. Le preferenze sono salvate nel tuo account, non soltanto nella sessione corrente.</p>
         </header>
 
-        <section className="mt-7 rounded-2xl border border-[#e1e8e1] bg-white p-4 sm:p-6">
+        <section className="mt-7 rounded-2xl border border-[#344560] bg-[#101a2d] p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-sm font-semibold">Catalogo NVIDIA NIM</h2><p className="mt-1 text-xs text-[#89958d]">{models.length ? `${models.length} modelli restituiti dal catalogo live` : "Catalogo live non disponibile; puoi aggiungere gli ID manualmente."}</p></div>
-            <button type="button" onClick={() => location.reload()} className="rounded-lg border border-[#dce5dc] px-3 py-2 text-xs font-medium">Aggiorna catalogo</button>
+            <button type="button" onClick={() => location.reload()} className="rounded-lg border border-[#344560] px-3 py-2 text-xs font-medium">Aggiorna catalogo</button>
           </div>
           <div className="mt-5">
             <label className="block text-xs font-medium">Aggiungi un modello tramite ID NVIDIA</label>
             <div className="mt-2 flex gap-2">
-              <input value={customModel} onChange={(e) => setCustomModel(e.target.value)} placeholder="es. meta/llama-3.3-70b-instruct" className="h-10 min-w-0 flex-1 rounded-lg border border-[#dce5dc] px-3 text-sm" />
-              <button type="button" onClick={() => { const id = customModel.trim(); if (id && /^[A-Za-z0-9._/-]{1,200}$/.test(id)) { togglePinned(id); setCustomModel(""); } }} className="rounded-lg bg-[#214f40] px-4 text-xs font-medium text-white">Aggiungi</button>
+              <input value={customModel} onChange={(e) => setCustomModel(e.target.value)} placeholder="es. meta/llama-3.3-70b-instruct" className="h-10 min-w-0 flex-1 rounded-lg border border-[#344560] px-3 text-sm" />
+              <button type="button" onClick={() => { const id = customModel.trim(); if (id && /^[A-Za-z0-9._/-]{1,200}$/.test(id)) { togglePinned(id); setCustomModel(""); } }} className="rounded-lg bg-[#0ea5c6] px-4 text-xs font-medium text-white">Aggiungi</button>
             </div>
           </div>
           <div className="mt-5">
             <h3 className="text-xs font-semibold">I tuoi modelli disponibili</h3>
             <p className="mt-1 text-xs text-[#89958d]">Seleziona i modelli che vuoi tenere nella tua lista personale.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {catalogIds.map((id) => <label key={id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[#e8ede8] p-2.5 text-xs"><input type="checkbox" checked={preferences.pinnedModels.includes(id)} onChange={() => togglePinned(id)} /><span className="min-w-0 break-all">{id}</span></label>)}
+              {catalogIds.map((id) => <label key={id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[#263650] p-2.5 text-xs"><input type="checkbox" checked={preferences.pinnedModels.includes(id)} onChange={() => togglePinned(id)} /><span className="min-w-0 break-all">{id}</span></label>)}
             </div>
             {!catalogIds.length && <p className="mt-3 text-xs text-[#89958d]">Nessun modello ancora aggiunto. Aggiorna il catalogo o inserisci un ID.</p>}
           </div>
         </section>
 
-        <section className="mt-5 rounded-2xl border border-[#e1e8e1] bg-white p-4 sm:p-6">
+        <section className="mt-5 rounded-2xl border border-[#344560] bg-[#101a2d] p-4 sm:p-6">
           <h2 className="text-sm font-semibold">Modelli predefiniti</h2>
           <p className="mt-1 text-xs text-[#89958d]">Le scelte qui rimangono fisse finché non le cambi da queste impostazioni.</p>
           <div className="mt-4 grid gap-4">
             {tasks.map(([key, title, description]) => <label key={key} className="block text-xs font-medium">{title}<span className="mt-1 block font-normal text-[#89958d]">{description}</span>
-              <select value={preferences.models[key]} onChange={(e) => setPreferences((current) => ({ ...current, models: { ...current.models, [key]: e.target.value }, pinnedModels: e.target.value ? [...new Set([...current.pinnedModels, e.target.value])] : current.pinnedModels }))} className="mt-2 h-10 w-full rounded-lg border border-[#dce5dc] bg-white px-3 text-xs">
+              <select value={preferences.models[key]} onChange={(e) => setPreferences((current) => ({ ...current, models: { ...current.models, [key]: e.target.value }, pinnedModels: e.target.value ? [...new Set([...current.pinnedModels, e.target.value])] : current.pinnedModels }))} className="mt-2 h-10 w-full rounded-lg border border-[#344560] bg-[#101a2d] px-3 text-xs">
                 <option value="">Predefinito NVIDIA (server)</option>
                 {available.map((id) => <option key={id} value={id}>{id}</option>)}
               </select>
             </label>)}
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button type="button" disabled={saving} onClick={() => void save(preferences)} className="rounded-lg bg-[#214f40] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Salvataggio…" : "Salva impostazioni"}</button>
+            <button type="button" disabled={saving} onClick={() => void save(preferences)} className="rounded-lg bg-[#0ea5c6] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Salvataggio…" : "Salva impostazioni"}</button>
             {notice && <span role="status" className="text-xs text-[#3d7653]">{notice}</span>}
             {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
           </div>
