@@ -338,7 +338,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   if (!project) return <main className="mx-auto max-w-lg p-8 text-center"><LogoMark /><h1 className="mt-4 text-xl font-semibold">Project unavailable</h1><p className="mt-2 text-sm text-[#9aacc8]">{error || "This project could not be found."}</p><Link className="mt-5 inline-flex items-center gap-2 text-sm text-[#67e8f9]" href="/"><ArrowLeft size={15} /> Back to projects</Link></main>;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#070b16]">
+    <div className="frontier-app-shell flex h-[100dvh] flex-col overflow-hidden bg-[#070b16]">
       <header className="z-20 flex h-[58px] shrink-0 items-center justify-between border-b border-[#263650] bg-[#0b1425] px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link href="/" aria-label="Back to projects" className="rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a]"><ArrowLeft size={17} /></Link>
