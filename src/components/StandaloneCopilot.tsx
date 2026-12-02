@@ -43,7 +43,7 @@ export default function StandaloneCopilot() {
       } else if (restored.length) {
         setThreads(restored); setActiveId(restored[0].id);
         await Promise.all(restored.map((thread) => fetch("/api/ai/conversations", {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...thread, messages: thread.messages.slice(-40) }),
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: thread.id, title: thread.title, messages: thread.messages.slice(-40).map(({ role, content }) => ({ role, content })) }),
         })));
       } else {
         const first = newThread(); setThreads([first]); setActiveId(first.id);
@@ -83,7 +83,7 @@ export default function StandaloneCopilot() {
           credentials: "same-origin",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...thread, messages: thread.messages.slice(-40) }),
+          body: JSON.stringify({ id: thread.id, title: thread.title, messages: thread.messages.slice(-40).map(({ role, content }) => ({ role, content })) }),
         });
         if (response.ok) return;
         const payload = await response.json().catch(() => null) as { error?: string } | null;
