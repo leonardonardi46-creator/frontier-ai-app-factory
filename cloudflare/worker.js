@@ -111,9 +111,11 @@ export class FrontierAppContainer extends DurableObject {
   }
 }
 
-export default {
+const worker = {
   async fetch(request, env) {
     const id = env.FRONTIER_APP.idFromName("frontier-app-singleton");
     return env.FRONTIER_APP.get(id).fetch(request);
   },
 };
+
+export default worker;
