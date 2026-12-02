@@ -26,7 +26,9 @@ export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    const requestOrigin = new URL(request.url).origin;
+    const configuredOrigin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : null;
+    return origin === new URL(origin).origin && (origin === requestOrigin || origin === configuredOrigin);
   } catch {
     return false;
   }
