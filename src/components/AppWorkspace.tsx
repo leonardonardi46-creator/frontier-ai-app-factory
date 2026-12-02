@@ -12,6 +12,7 @@ import {
   Plus,
   Sparkles,
   WandSparkles,
+  Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -47,23 +48,6 @@ function Logo({ small = false }: { small?: boolean }) {
   );
 }
 
-function CityscapeScene() {
-  return (
-    <div className="frontier-city-scene" aria-hidden="true">
-      <div className="frontier-city-haze" />
-      <div className="frontier-city-tower tower-a" />
-      <div className="frontier-city-tower tower-b" />
-      <div className="frontier-city-tower tower-c" />
-      <div className="frontier-city-tower tower-d" />
-      <div className="frontier-city-tower tower-e" />
-      <div className="frontier-city-tower tower-f" />
-      <div className="frontier-city-tower tower-g" />
-      <div className="frontier-flying-car"><span /></div>
-      <div className="frontier-city-floor" />
-    </div>
-  );
-}
-
 function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -90,7 +74,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void
 
   return (
     <main className="frontier-grid frontier-app-shell frontier-auth-screen relative grid min-h-screen overflow-hidden text-[#e8f4ff] lg:grid-cols-[1.05fr_.95fr]">
-      <section className="frontier-auth-hero relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">\n        <CityscapeScene />
+      <section className="frontier-auth-hero relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -right-36 -top-20 h-[560px] w-[560px] rounded-full border border-[#344560]" />
         <div className="absolute -right-8 top-8 h-[300px] w-[300px] rounded-full border border-[#344560]" />
         <Logo />
@@ -150,6 +134,7 @@ function AppSidebar({ user, onSignOut }: { user: User; onSignOut: () => void }) 
         </div>
       </div>
       <div className="mt-auto">
+        <Link href="/settings/ai" className="mb-4 flex items-center gap-2 rounded-xl border border-[#263650] bg-[#101a2d] px-3 py-2.5 text-xs font-medium text-[#d7e8ff] hover:border-[#38e8ff]"><Settings size={15} /> Impostazioni</Link>
         <div className="mb-4 rounded-xl border border-[#263650] bg-[#101a2d] p-3">
           <div className="flex items-start gap-2.5">
             <CircleHelp className="mt-0.5 text-[#62dce8]" size={17} />
@@ -215,13 +200,14 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
   }, []);
 
   return (
-    <div className="frontier-app-shell flex min-h-screen">\n      <CityscapeScene />
+    <div className="frontier-app-shell flex min-h-screen">
       <AppSidebar user={user} onSignOut={onSignOut} />
       <main className="min-w-0 flex-1">
         <header className="flex h-[68px] items-center justify-between border-b border-[#263650] bg-[#0b1425] px-5 md:px-10">
           <div className="flex items-center gap-2 md:hidden"><Logo small /></div>
           <div className="hidden text-sm text-[#91a5c2] md:block">Workspace <span className="px-1.5 text-[#c2c9c4]">/</span><span className="font-medium text-[#d7e8ff]">My projects</span></div>
           <div className="flex items-center gap-2">
+            <Link href="/settings/ai" aria-label="Apri impostazioni" title="Impostazioni" className="rounded-lg p-2 text-[#9aacc8] hover:bg-[#172235] hover:text-[#38e8ff]"><Settings size={18} /></Link>
             <button onClick={onSignOut} className="rounded-lg p-2 text-[#9aacc8] hover:bg-[#f0f3ef] md:hidden" title="Sign out"><LogOut size={17} /></button>
             <div className="hidden h-8 w-8 place-items-center rounded-full bg-[#142b43] text-xs font-semibold text-[#0ea5c6] md:grid">{user.email.slice(0, 1).toUpperCase()}</div>
           </div>
