@@ -150,7 +150,7 @@ export class NvidiaProvider implements AIProvider {
       [{ role: "user", content: userContent }],
       input.images?.length
         ? input.visionModel || process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
-        : input.model || process.env.NVIDIA_MODEL || "google/gemma-4-31b-it",
+        : input.model || process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b",
       8192,
       0.3,
     );
@@ -164,7 +164,7 @@ export class NvidiaProvider implements AIProvider {
       messages,
       hasImage
         ? visionModel || process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
-        : model || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "google/gemma-4-31b-it",
+        : model || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b",
       4096,
       0.5,
     );

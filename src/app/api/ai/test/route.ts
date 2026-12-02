@@ -1,11 +1,33 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
 import { readJson, forbidden, unauthorized } from "@/lib/http";
+import { db } from "@/lib/db";
 import { z } from "zod";
 
+export const dynamic = "force-dynamic";
 const inputSchema = z.object({
   model: z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9._/-]+$/).optional(),
 });
+
+function safeDetail(value: string) {
+  return value
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/nvapi-[A-Za-z0-9_-]+/gi, "[redacted]")
+    .replace(/(api[_-]?key|token|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+    .slice(0, 900);
+}
+
+function providerDetail(raw: string) {
+  if (!raw) return "";
+  try {
+    const parsed = JSON.parse(raw) as { detail?: unknown; message?: unknown; title?: unknown; error?: unknown };
+    const candidate = [parsed.detail, parsed.message, parsed.title, parsed.error]
+      .find((item) => typeof item === "string" && item.trim());
+    return safeDetail(typeof candidate === "string" ? candidate : raw);
+  } catch {
+    return safeDetail(raw);
+  }
+}
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
@@ -13,28 +35,126 @@ export async function POST(request: Request) {
   if (!user) return unauthorized();
 
   const key = process.env.NVIDIA_API_KEY;
-  if (!key) return NextResponse.json({ error: "NVIDIA_API_KEY is not configured on the server" }, { status: 503 });
+  if (!key) {
+    return NextResponse.json({ error: "NVIDIA_API_KEY non è configurata sul server.", stage: "configuration" }, { status: 503 });
+  }
 
   try {
     const input = inputSchema.parse(await readJson(request));
+    const saved = await db.user.findUnique({
+      where: { id: user.id },
+      select: { aiPreferences: true },
+    });
+    const preferred = (saved?.aiPreferences as { models?: { chat?: string } } | null)?.models?.chat;
+    const configured = input.model || preferred || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL;
+
+    const catalogueResponse = await fetch("https://integrate.api.nvidia.com/v1/models", {
+      headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000),
+      cache: "no-store",
+    });
+    const catalogueRaw = await catalogueResponse.text().catch(() => "");
+    let catalogue: string[] = [];
+    if (catalogueResponse.ok) {
+      try {
+        const payload = JSON.parse(catalogueRaw) as { data?: Array<{ id?: unknown }> };
+        catalogue = Array.isArray(payload.data)
+          ? payload.data.flatMap((item) =>
+              typeof item.id === "string" && /^[A-Za-z0-9._/-]{1,200}$/.test(item.id) ? [item.id] : [],
+            )
+          : [];
+      } catch {
+        return NextResponse.json({
+          ok: false,
+          stage: "catalogue",
+          status: catalogueResponse.status,
+          error: "NVIDIA ha restituito un catalogo in formato non valido.",
+          detail: providerDetail(catalogueRaw),
+        }, { status: 502 });
+      }
+    } else {
+      const detail = providerDetail(catalogueRaw);
+      return NextResponse.json({
+        ok: false,
+        stage: "catalogue",
+        status: catalogueResponse.status,
+        error: `La richiesta al catalogo NVIDIA è fallita (HTTP ${catalogueResponse.status}).`,
+        ...(detail ? { detail } : {}),
+      }, { status: 502 });
+    }
+
+    const model = configured || (catalogue.includes("nvidia/nemotron-3.5-lightning-30b-a3b")
+      ? "nvidia/nemotron-3.5-lightning-30b-a3b"
+      : catalogue[0]);
+
+    if (!model) {
+      return NextResponse.json({
+        ok: false,
+        stage: "model",
+        status: 422,
+        error: "NVIDIA non ha restituito modelli disponibili e non è configurato un modello predefinito.",
+      }, { status: 422 });
+    }
+
+    if (catalogue.length && !catalogue.includes(model)) {
+      return NextResponse.json({
+        ok: false,
+        stage: "model",
+        status: 422,
+        model,
+        error: `Il modello selezionato non compare nel catalogo NVIDIA attuale: ${model}`,
+      }, { status: 422 });
+    }
+
     const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
       body: JSON.stringify({
-        model: input.model || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "google/gemma-4-31b-it",
+        model,
         messages: [{ role: "user", content: "Reply with exactly: OK" }],
         max_tokens: 8,
         temperature: 0,
+        stream: false,
       }),
       signal: AbortSignal.timeout(20_000),
       cache: "no-store",
     });
-    if (!response.ok) return NextResponse.json({ error: `NVIDIA connection test failed (${response.status})` }, { status: 502 });
+
+    if (!response.ok) {
+      const detail = providerDetail(await response.text().catch(() => ""));
+      return NextResponse.json({
+        ok: false,
+        stage: "inference",
+        status: response.status,
+        model,
+        error: `La richiesta di inferenza NVIDIA è fallita (HTTP ${response.status}).`,
+        ...(detail ? { detail } : {}),
+      }, { status: 502 });
+    }
+
     const result: unknown = await response.json();
-    const message = (result as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]?.message?.content;
-    if (typeof message !== "string" || !message.trim()) return NextResponse.json({ error: "NVIDIA returned no test response" }, { status: 502 });
-    return NextResponse.json({ ok: true, message: "Connessione NVIDIA verificata" });
+    const message = (result as { choices?: Array<{ message?: { content?: string } }> })
+      .choices?.[0]?.message?.content;
+    if (typeof message !== "string" || !message.trim()) {
+      return NextResponse.json({
+        ok: false,
+        stage: "response",
+        status: 502,
+        model,
+        error: "NVIDIA ha risposto senza contenuto.",
+      }, { status: 502 });
+    }
+
+    return NextResponse.json({ ok: true, message: "Connessione NVIDIA verificata", model });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "NVIDIA connection test failed" }, { status: 400 });
+    return NextResponse.json({
+      ok: false,
+      stage: "request",
+      error: error instanceof Error ? error.message : "Test NVIDIA non riuscito",
+    }, { status: 502 });
   }
 }

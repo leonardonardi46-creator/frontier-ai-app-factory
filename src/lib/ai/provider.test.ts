@@ -39,7 +39,7 @@ describe("NVIDIA provider", () => {
       "https://integrate.api.nvidia.com/v1/chat/completions",
       expect.objectContaining({
         headers: expect.objectContaining({ Authorization: "Bearer test-key" }),
-        body: expect.stringContaining('"model":"google/gemma-4-31b-it"'),
+        body: expect.stringContaining('"model":"nvidia/nemotron-3.5-lightning-30b-a3b"'),
       }),
     );
     expect(code).toBe("export default function App() { return <main />; }");
