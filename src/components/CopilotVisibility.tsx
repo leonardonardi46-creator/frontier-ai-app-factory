@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, MouseEvent } from "react";
 import Link from "next/link";
-import { Lock, LockOpen, Sparkles } from "lucide-react";
+import { Lock, LockOpen, Move, Sparkles } from "lucide-react";
 
 const POSITION_KEY = "frontier-copilot-button-position-v1";
 type Position = { x: number; y: number };
@@ -52,7 +52,7 @@ export function CopilotVisibility() {
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (locked || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+    if (locked || event.button !== 0 || (event.target as HTMLElement).closest("a, [data-copilot-lock]")) return;
     const rect = event.currentTarget.getBoundingClientRect();
     drag.current = {
       pointerId: event.pointerId,
