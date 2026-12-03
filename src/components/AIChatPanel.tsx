@@ -361,21 +361,21 @@ export function AIChatPanel({
             currentCode,
             history: previousMessages.slice(-20).map(({ role, content: text, attachments: previousAttachments }) => ({
               role, content: text,
-              attachments: previousAttachments?.map(({ pathname, name }) => ({ pathname, name })) ?? [],
+              attachments: previousAttachments?.filter(({ pathname }) => pathname.startsWith(`chat/${projectId}/`)).map(({ pathname, name }) => ({ pathname, name })) ?? [],
             })),
             attachments: files.map(({ pathname, name }) => ({ pathname, name })),
           }),
         });
         await onAppGenerated(result.code);
-        const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: "App aggiornata e anteprima generata. Puoi chiedermi altre modifiche.", mode: target, createdAt: Date.now() };
+        const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: "Codice dell'app aggiornato. Controlla l'anteprima per verificare il risultato.", mode: target, createdAt: Date.now() };
         const completedBuild = target === "build" ? [...nextBuildMessages, assistantMessage] : nextBuildMessages;
         const completedChat = target === "chat" ? [...nextChatMessages, assistantMessage] : nextChatMessages;
         updateMessages(target, () => target === "build" ? completedBuild : completedChat);
-        await persistConversation(completedBuild, completedChat, activeId);
+        await persistConversation(completedBuild, completedChat, activeId).catch(() => undefined);
       } else {
         const history = [...previousMessages, userMessage].slice(-20).map(({ role, content: text, attachments: previousAttachments }) => ({
           role, content: text,
-          attachments: previousAttachments?.map(({ pathname, name }) => ({ pathname, name })) ?? [],
+          attachments: previousAttachments?.filter(({ pathname }) => pathname.startsWith(`chat/${projectId}/`)).map(({ pathname, name }) => ({ pathname, name })) ?? [],
         }));
         const result = await requestJson<{ message: string }>(`/api/projects/${projectId}/ai/chat`, {
           method: "POST",
