@@ -23,7 +23,7 @@ type Message = {
 };
 type SavedConversation = {
   id: string; title: string; updatedAt: string;
-  messages: Array<{ role: "user" | "assistant"; content: string; mode?: ChatMode; attachments?: Attachment[] }>;
+  messages: Array<{ sequence: number; role: "user" | "assistant"; content: string; mode?: ChatMode; attachments?: Attachment[] }>;
 };
 type Provider = { id: ProviderId; configured: boolean };
 type ResponseData<T> = T & { error?: string };
@@ -274,8 +274,8 @@ export function AIChatPanel({
 
   function openConversation(item: SavedConversation) {
     conversationIdRef.current = item.id; setConversationId(item.id);
-    setBuildMessages(item.messages.filter((message) => message.mode === "build").map((message, index) => ({ ...message, id: `${item.id}-build-${index}` })));
-    setChatMessages(item.messages.filter((message) => message.mode !== "build").map((message, index) => ({ ...message, id: `${item.id}-chat-${index}` })));
+    setBuildMessages(item.messages.filter((message) => message.mode === "build").map((message, index) => ({ ...message, id: `${item.id}-build-${index}`, createdAt: message.sequence })));
+    setChatMessages(item.messages.filter((message) => message.mode !== "build").map((message, index) => ({ ...message, id: `${item.id}-chat-${index}`, createdAt: message.sequence })));
     setMode(item.messages.at(-1)?.mode ?? "chat"); setPendingFiles({ build: [], chat: [] }); setInputs({ build: "", chat: "" }); setError("");
   }
 
