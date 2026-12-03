@@ -19,24 +19,19 @@
     }
   },
   "vars": {
-    "FRONTIER_DB_DRIVER": "d1",
     "AI_PROVIDER": "nvidia"
   },
-  // Cloudflare D1 application database (EU jurisdiction).
-  "d1_databases": [
+  "hyperdrive": [
     {
-      "binding": "DB",
-      "database_name": "frontier-ai-app-factory-db",
-      "database_id": "f7d679db-e785-4240-97b3-c0ba9a16ad38",
-      "migrations_dir": "prisma/d1/migrations"
+      "binding": "HYPERDRIVE",
+      "id": "8f3435be58f040b9b2969e8892822e00",
+      "localConnectionString": "postgresql://frontier:frontier@127.0.0.1:5432/frontier"
     }
   ],
-  // Dedicated private object storage for FRONTIER project attachments.
   "r2_buckets": [
     {
       "binding": "FRONTIER_FILES",
-      "bucket_name": "frontier-ai-app-factory-files-eu",
-      "jurisdiction": "eu"
+      "bucket_name": "frontier-ai-app-factory-files"
     }
   ]
 }
