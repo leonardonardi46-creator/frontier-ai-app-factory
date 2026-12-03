@@ -268,7 +268,7 @@ export function AIChatPanel({
     });
     setConversations((previous) => [{
       id, title, updatedAt: new Date().toISOString(), messages: savedMessages,
-    }, ...previous.filter((item) => item.id !== id)];
+    }, ...previous.filter((item) => item.id !== id)]);
     setHistoryError("");
   }
 
