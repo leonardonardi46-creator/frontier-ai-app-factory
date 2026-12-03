@@ -32,7 +32,8 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     const userSettings = await getDb().user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
     const savedModels = (userSettings?.aiPreferences as { models?: { chat?: string; vision?: string } } | null)?.models;
-    const attachments = await loadAttachments(projectId, input.attachments);
+    const attachmentReferences = [...input.messages.flatMap((message) => message.attachments ?? []), ...input.attachments];
+    const attachments = await loadAttachments(projectId, [...new Map(attachmentReferences.map((item) => [item.pathname, item])).values()].slice(-10));
     const messages: NvidiaMessage[] = [
       {
         role: "system",
