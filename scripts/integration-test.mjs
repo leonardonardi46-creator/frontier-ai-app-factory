@@ -1,55 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
-import { setTimeout as delay } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
-import { Pool } from "pg";
 import JSZip from "jszip";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const port = 31_000 + Math.floor(Math.random() * 20_000);
-const externalOrigin = process.env.TEST_BASE_URL ? new URL(process.env.TEST_BASE_URL).origin : null;
-const origin = externalOrigin || `http://127.0.0.1:${port}`;
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is required for integration tests");
-
-const pool = new Pool({ connectionString: databaseUrl });
-const server = externalOrigin ? null : spawn(
-    process.execPath,
-    [resolve(root, "node_modules/next/dist/bin/next"), "start", "-p", String(port), "-H", "127.0.0.1"],
-    {
-      cwd: root,
-      env: {
-        ...process.env,
-        APP_URL: origin,
-        AI_PROVIDER: "openai",
-        OPENAI_API_KEY: "",
-        ANTHROPIC_API_KEY: "",
-        NEXT_TELEMETRY_DISABLED: "1",
-        NODE_ENV: "production",
-      },
-      stdio: ["ignore", "ignore", "pipe"],
-    },
-  );
-let serverError = "";
-server?.stderr.setEncoding("utf8").on("data", (chunk) => { serverError = `${serverError}${chunk}`.slice(-4000); });
+const origin = process.env.TEST_BASE_URL ? new URL(process.env.TEST_BASE_URL).origin : null;
+if (!origin) throw new Error("TEST_BASE_URL must point to a running Cloudflare workerd test instance");
 
 const ensure = (condition, message) => {
   if (!condition) throw new Error(message);
 };
-
-async function waitForServer() {
-  if (!server) return;
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (server.exitCode !== null) throw new Error(`Next.js exited before startup: ${serverError}`);
-    try {
-      const response = await fetch(`${origin}/api/ai/providers`, { signal: AbortSignal.timeout(1000) });
-      if (response.ok) return;
-    } catch {}
-    await delay(500);
-  }
-  throw new Error(`Next.js did not become ready: ${serverError}`);
-}
 
 function headers(cookie) {
   return {
@@ -67,8 +24,6 @@ const emails = [`integration-${randomUUID()}@example.test`, `integration-${rando
 const password = "integration-test-password-2026";
 
 try {
-  await waitForServer();
-
   const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   const manifest = await json(manifestResponse);
   ensure(manifest.display === "standalone" && manifest.icons.some((icon) => icon.sizes === "192x192"), "PWA manifest is incomplete");
@@ -87,7 +42,7 @@ try {
   const user = await json(registered);
   ensure(user.user.email === emails[0] && !("passwordHash" in user.user), "registration must return only safe user fields");
   const sessionCookie = registered.headers.getSetCookie()[0];
-  const secureCookieExpected = !externalOrigin || new URL(origin).protocol === "https:";
+  const secureCookieExpected = new URL(origin).protocol === "https:";
   ensure(
     /httponly/i.test(sessionCookie) &&
       /samesite=lax/i.test(sessionCookie) &&
@@ -105,8 +60,8 @@ try {
   ensure(created.status === 201, `project creation failed: ${created.status}`);
   const project = (await json(created)).project;
 
-  // R2 bindings are available in the Cloudflare workerd test, not in the plain Node.js smoke server.
-  if (externalOrigin) {
+  // This suite always runs against a disposable local Cloudflare workerd instance with D1 and R2 bindings.
+  {
     const filesEndpoint = `${origin}/api/projects/${project.id}/ai/files`;
     const singlePath = `chat/${project.id}/${randomUUID()}-single.txt`;
     const singleBody = Buffer.from("FRONTIER R2 single upload integration test");
@@ -301,17 +256,5 @@ try {
   });
   ensure(login.ok && login.headers.getSetCookie().length > 0, "login must issue a new session");
 
-  console.log("Integration smoke test passed: PWA, auth/CSRF/RBAC, CRUD, AI configuration, checkpoints, preview, ZIP, login/logout.");
-} finally {
-  if (server) {
-    server.kill("SIGTERM");
-    await new Promise((resolveExit) => {
-      if (server.exitCode !== null) return resolveExit();
-      server.once("exit", resolveExit);
-    });
-  }
-  await pool.query('DELETE FROM "User" WHERE email = ANY($1)', [emails]).catch((error) => {
-    console.error("Integration test cleanup failed", error.message);
-  });
-  await pool.end();
+  console.log("Cloudflare workerd integration test passed: D1 auth/CSRF/RBAC, CRUD, R2 single/multipart uploads, checkpoints, preview, ZIP, login/logout.");
 }
