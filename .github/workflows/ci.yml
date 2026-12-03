@@ -127,3 +127,25 @@ jobs:
           echo "Production smoke test did not receive expected HTTP 400; last status: ${status:-none}"
           cat /tmp/frontier-production-db.json || true
           exit 1
+      - name: Production smoke test (NVIDIA provider configuration)
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          PRODUCTION_URL: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
+        run: |
+          set -eu
+          status=$(curl --silent --show-error --output /tmp/frontier-production-providers.json --write-out '%{http_code}' "$PRODUCTION_URL/api/ai/providers" || true)
+          if [ "$status" != "200" ]; then
+            echo "Provider configuration smoke test failed with HTTP $status"
+            cat /tmp/frontier-production-providers.json || true
+            exit 1
+          fi
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const data = JSON.parse(fs.readFileSync("/tmp/frontier-production-providers.json", "utf8"));
+            const nvidia = data.providers?.find((provider) => provider.id === "nvidia");
+            if (data.defaultProvider !== "nvidia" || nvidia?.configured !== true) {
+              console.error("NVIDIA is not configured as the active production provider");
+              process.exit(1);
+            }
+            console.log("Provider smoke test passed: NVIDIA is the default provider and its server-side key is configured.");
+          '
