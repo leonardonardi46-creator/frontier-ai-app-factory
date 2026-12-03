@@ -67,7 +67,7 @@ async function uploadToR2(
   };
 
   if (file.size <= R2_SINGLE_LIMIT) {
-    await request<{ pathname: string }>(`${endpoint}?operation=single&pathname=${encodeURIComponent(pathname)}`, {
+    await request<{ pathname: string }>(`${endpoint}?operation=single&pathname=${encodeURIComponent(pathname)}&size=${file.size}`, {
       method: "POST",
       headers: { "Content-Type": contentType },
       body: file,
@@ -79,7 +79,7 @@ async function uploadToR2(
   const { uploadId } = await request<{ uploadId: string }>(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ operation: "init", pathname, contentType }),
+    body: JSON.stringify({ operation: "init", pathname, contentType, size: file.size }),
   });
   const parts: Array<{ partNumber: number; etag: string }> = [];
   try {
@@ -89,7 +89,7 @@ async function uploadToR2(
       const start = index * R2_PART_SIZE;
       const end = Math.min(file.size, start + R2_PART_SIZE);
       const response = await request<{ part: { partNumber: number; etag: string } }>(
-        `${endpoint}?operation=part&pathname=${encodeURIComponent(pathname)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}`,
+        `${endpoint}?operation=part&pathname=${encodeURIComponent(pathname)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}&size=${file.size}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/octet-stream" },
