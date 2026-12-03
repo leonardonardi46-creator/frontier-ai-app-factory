@@ -26,7 +26,7 @@ export async function enforceRateLimit(
   const db = getD1Database();
   if (!db) throw new Error("Cloudflare D1 binding DB is unavailable for rate limiting");
 
-  const ip = request.headers.get("cf-connecting-ip")?.trim() || "unknown";
+  const ip = request.headers.get("cf-connecting-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const identity = userId ? `user:${userId}` : `ip:${ip}`;
   const key = await digest(`${scope}:${identity}`);
   const now = Math.floor(Date.now() / 1000);
