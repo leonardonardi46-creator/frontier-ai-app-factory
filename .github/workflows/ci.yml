@@ -83,7 +83,8 @@ jobs:
           npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
       - name: Integration test Cloudflare workerd runtime (no deployment)
         run: |
-          printf 'DATABASE_URL=%s\nAPP_URL=http://127.0.0.1:8787\nAI_PROVIDER=openai\nOPENAI_API_KEY=\nANTHROPIC_API_KEY=\nNEXTJS_ENV=production\n' "$DATABASE_URL" > .dev.vars
+          npx wrangler d1 migrations apply frontier-ai-app-factory-db --local
+          printf 'DATABASE_URL=%s\nFRONTIER_DB_DRIVER=d1\nAPP_URL=http://127.0.0.1:8787\nAI_PROVIDER=openai\nOPENAI_API_KEY=\nANTHROPIC_API_KEY=\nNEXTJS_ENV=production\n' "$DATABASE_URL" > .dev.vars
           export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL"
           npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/frontier-wrangler.log 2>&1 &
           worker_pid=$!
