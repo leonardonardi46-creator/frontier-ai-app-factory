@@ -4,11 +4,14 @@ import { AIProviderError, NvidiaProvider, type NvidiaMessage } from "@/lib/ai/pr
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { aiChatSchema } from "@/lib/schemas";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
   const user = await getCurrentUser();
   if (!user) return unauthorized();
+  const limited = await enforceRateLimit(request, "ai-chat", 30, 10 * 60, user.id);
+  if (limited) return limited;
   try {
     const input = aiChatSchema.parse(await readJson(request));
     if (input.messages.at(-1)?.role !== "user") return NextResponse.json({ error: "L'ultimo messaggio deve essere dell'utente." }, { status: 400 });
