@@ -34,7 +34,7 @@
   "r2_buckets": [
     {
       "binding": "FRONTIER_FILES",
-      "bucket_name": "frontier-ai-app-factory-files",
+      "bucket_name": "frontier-ai-app-factory-files-eu",
       "jurisdiction": "eu"
     }
   ]
