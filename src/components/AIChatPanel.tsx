@@ -180,8 +180,6 @@ export function AIChatPanel({
 
   useEffect(() => {
     void Promise.resolve().then(refreshModels);
-    const freshId = crypto.randomUUID(); conversationIdRef.current = freshId; setConversationId(freshId);
-    setHistoryLoading(true);
     fetch("/api/ai/conversations", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Cronologia Copilot non disponibile");
