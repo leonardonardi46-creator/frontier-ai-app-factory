@@ -8,8 +8,23 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: frontier
+          POSTGRES_PASSWORD: frontier
+          POSTGRES_DB: frontier
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U frontier -d frontier"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       APP_URL: http://127.0.0.1:8787
+      DATABASE_URL: postgresql://frontier:frontier@127.0.0.1:5432/frontier
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,6 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:generate
+      - run: npx prisma migrate deploy
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -31,11 +47,9 @@ jobs:
           fi
           npm run cf:build
           npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
-      - name: Integration test Cloudflare workerd runtime (D1 and R2, no deployment)
+      - name: Integration test Cloudflare workerd runtime (PostgreSQL via Hyperdrive and R2, no deployment)
         run: |
-          npx wrangler d1 migrations apply frontier-ai-app-factory-db --local
           cat > .dev.vars <<'EOF'
-          FRONTIER_DB_DRIVER=d1
           APP_URL=http://127.0.0.1:8787
           AI_PROVIDER=openai
           OPENAI_API_KEY=
@@ -57,3 +71,29 @@ jobs:
             cat /tmp/frontier-wrangler.log
             exit 1
           fi
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 923cabc42f705be26073f682a476e7d1
+    steps:
+      - name: Report that deployment is not configured
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "Deploy skipped: no existing CLOUDFLARE_API_TOKEN GitHub secret was found; no token was created."
+      - uses: actions/checkout@v4
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+      - uses: actions/setup-node@v4
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+      - run: npm run cf:build
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+      - name: Deploy to Cloudflare Workers
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        run: npx wrangler deploy
