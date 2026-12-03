@@ -129,7 +129,7 @@ function PreviewFrame({ projectId, javascript, error, onRepair, repairing }: { p
     }
     window.addEventListener("message", handlePreviewMessage);
     return () => window.removeEventListener("message", handlePreviewMessage);
-  }, []);
+  }, [projectId]);
   const srcDoc = useMemo(() => {
     if (!javascript) return "";
     const encoded = btoa(encodeURIComponent(javascript));
@@ -137,7 +137,12 @@ function PreviewFrame({ projectId, javascript, error, onRepair, repairing }: { p
     try {
       if (typeof window !== "undefined") {
         const saved = window.localStorage.getItem(`frontier-preview:${projectId}`);
-        if (saved) savedStorage = JSON.parse(saved) as Record<string, string>;
+        if (saved) {
+          const parsed: unknown = JSON.parse(saved);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            savedStorage = Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+          }
+        }
       }
     } catch { /* Start with empty app storage if browser privacy settings block it. */ }
     const encodedStorage = btoa(encodeURIComponent(JSON.stringify(savedStorage)));
