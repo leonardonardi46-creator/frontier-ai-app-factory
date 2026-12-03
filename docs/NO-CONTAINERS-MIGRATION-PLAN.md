@@ -1,83 +1,78 @@
-# FRONTIER — Cloudflare Workers migration without Containers
+# FRONTIER — Cloudflare Workers release and acceptance record
 
-Status: CI fully green on commit 6e4297a (including local workerd integration); remote acceptance remains blocked by missing Hyperdrive and disabled R2 (2026-12-02)
+Status: implementation and Cloudflare deployment completed; public workers.dev hostname enabled for application testing/release. Browser-level live acceptance and final GitHub integration are still to be verified.
 Branch: `cloudflare/workers-no-containers`
-Base: PR #8 feature head `bdc28ea1cfb7d153e0fcffc26cd61a4bc6e88637`
+Previous feature base: PR #8 head `bdc28ea1cfb7d153e0fcffc26cd61a4bc6e88637`
 
-## Decision
+## Architecture decision
 
-Do not use Cloudflare Containers, Docker images, or container-backed Durable Objects.
+Use GitHub and Cloudflare only for the application source, CI, runtime, relational database, and object storage.
 
-The candidate runtime is the existing Next.js App Router application on standard Cloudflare Workers using OpenNext. Keep PostgreSQL as the authoritative database and Vercel Blob as the authoritative attachment store during the initial hosting migration.
+- GitHub repository and GitHub Actions for source control, reviews, and CI.
+- Standard Cloudflare Worker using OpenNext for the Next.js application.
+- Cloudflare D1 (EU jurisdiction) as the only runtime relational database, through Prisma's D1 adapter.
+- Private Cloudflare R2 bucket (EU jurisdiction) for project/chat attachments.
+- NVIDIA NIM through the existing server-side Worker Secret `NVIDIA_API_KEY`.
+- No Neon/PostgreSQL runtime, Hyperdrive, Vercel deployment or Blob storage, Docker release, or Cloudflare Containers.
 
-## Implemented on this branch
+## Current deployed resources
 
-- OpenNext adapter and Wrangler configuration for standard Workers; no Containers binding or container Durable Object declaration.
-- Browser-side preview compilation using `esbuild-wasm`; the native `esbuild` compiler is no longer used in the Worker request path.
-- A restrictive preview iframe sandbox and server-side validation of self-contained TSX.
-- Hyperdrive binding support in the Prisma client. The client is created per database operation, as recommended for edge runtimes; Prisma Client is generated with `runtime = "workerd"`.
-- CI local workerd tests use the isolated PostgreSQL service through Wrangler's `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` override.
-- CI runs lint, typecheck, unit tests, dependency audit, Next.js build, application integration tests, OpenNext build, Wrangler dry-run, and local workerd integration. No deployment command is part of CI.
+- Worker: `frontier-ai-app-factory`
+- Public endpoint: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
+- Worker version deployed at 100%: `075a45be-21e9-4388-8df8-ce98972a0cdf`
+- Build ID: `0460bd23-3427-4e11-a2ec-b02c5bfd6c72`
+- D1 database: `frontier-ai-app-factory-db`, EU jurisdiction.
+- R2 bucket: `frontier-ai-app-factory-files-eu`, EU jurisdiction, private.
+- Worker bindings: D1 `DB`, R2 `FRONTIER_FILES`, static `ASSETS`, `FRONTIER_DB_DRIVER=d1`, `AI_PROVIDER=nvidia`, and existing secret `NVIDIA_API_KEY`.
+- Worker subdomain: enabled; preview URLs: disabled; no custom domain or DNS route.
+- The old default-jurisdiction R2 bucket remains unbound and untouched.
+- The former Neon/PostgreSQL database remains intact as a rollback source and is not connected to the runtime.
 
-## Database connection requirements
+## Implemented and verified
 
-Cloudflare Workers cannot open arbitrary direct TCP connections to an external PostgreSQL host. The deployed Worker must use a real Cloudflare Hyperdrive configuration.
+- Migrated application persistence to Prisma D1; removed the PostgreSQL/Hyperdrive runtime path.
+- Converted the canonical Prisma schema to SQLite/D1 and made D1 SQL migrations the deployment source of truth.
+- Applied remote D1 migrations `0001_init.sql` and `0002_rate_limits.sql`.
+- Copied existing application records from the former database to D1 without deleting or modifying the source. Table-by-table deterministic content equality was checked after import; zero orphaned foreign-key rows and valid JSON preferences were reported.
+- Production D1 row counts after migration: User 2, Session 12, Project 2, Requirement 0, Checkpoint 0, CopilotConversation 2, CopilotMessage 22.
+- Added atomic D1-backed request throttling for login, registration, Copilot chat, app generation, image generation, and NVIDIA connection tests. Only SHA-256 digests of identifiers are stored.
+- Bound private EU R2 storage; application routes implement authenticated, project-scoped single/multipart upload, read, and delete.
+- Added CI/workerd integration coverage for D1, R2 single/multipart, auth, JSON preferences, CRUD, checkpoints, and login rate limiting.
+- Current pre-release GitHub Actions run `47018146539` completed successfully; Cloudflare Worker build check completed successfully on commit `49efd37b740589a00d53dd175db2f483c15f6ac6`.
+- Worker deployment `075a45be-21e9-4388-8df8-ce98972a0cdf` is active at 100% traffic.
 
-`wrangler.jsonc` contains a syntactically valid placeholder ID only so the branch can build and run local tests. Before any Cloudflare deployment, replace it with the ID of a real Hyperdrive configuration connected to the existing PostgreSQL database. Do not copy production credentials into Git or commit a connection string.
+## Release and remaining acceptance checks
 
-For local Wrangler tests, set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` to an isolated test database URL. This bypasses Hyperdrive pooling locally; it tests Worker runtime compatibility, not the deployed Hyperdrive connection pool. A remote Hyperdrive staging test remains required.
+- [x] GitHub Actions CI on the current implementation head.
+- [x] Cloudflare Worker build and deployment.
+- [x] D1 and R2 bindings present in the deployed Worker.
+- [x] workers.dev enabled for the Worker; previews remain disabled.
+- [ ] Browser-level smoke test of the public app (home page, registration/login, project CRUD, Copilot, preview, export).
+- [ ] Live NVIDIA request using the existing Worker Secret; never read or expose the secret value.
+- [ ] Live R2 upload/download/delete test with a disposable synthetic object and SHA-256 comparison.
+- [ ] Confirm rate-limit response behavior on the live Worker without creating excessive traffic.
+- [ ] Complete GitHub PR dependency sequence and verify the final release branch.
+- [ ] Update Cloudflare Workers Build branch to the final release branch and verify a clean deployment from that branch.
 
-## Storage and service decisions
+A previous remote D1 `PRAGMA integrity_check` call was rejected by the connector/API authorization path. Do not claim a conclusive remote D1 integrity-check result based on that attempt. CI's local workerd tests and successful remote migrations are separate evidence.
 
-| Concern | Target / status |
-|---|---|
-| Next.js app and API | OpenNext on standard Cloudflare Workers |
-| Static assets | OpenNext assets binding |
-| PostgreSQL | Existing PostgreSQL database through Hyperdrive; actual Hyperdrive resource/ID not yet configured |
-| ORM | Prisma 7 with `@prisma/adapter-pg`; local workerd path under CI validation |
-| AI providers | Existing server-side provider layer; secrets must be set as Worker secrets |
-| User-generated code preview | Browser-side `esbuild-wasm`; requires browser verification on the deployed preview URL |
-| Attachments | Keep private Vercel Blob; no object migration performed |
-| Backups | Private R2 destination only after R2 activation and a complete inventory; no transfer performed |
-| Containers | Prohibited for this migration |
+## CI and external status
 
-## Verified acceptance status
+The current GitHub Actions CI run is green. The combined GitHub status also contains a failed external Vercel status caused by the account's Vercel build-rate/plan limit. Vercel is not used by the target architecture and no Vercel plan upgrade is intended. Do not weaken GitHub branch protection or misrepresent this external status as passing.
 
-- [x] Dependency installation and lockfile audit (zero high-severity vulnerabilities on the tested lockfile).
-- [x] ESLint and TypeScript checks.
-- [x] Unit tests, including browser-WASM preview compilation and import rejection.
-- [x] Next.js production build.
-- [x] Application integration tests against isolated PostgreSQL on Node.js.
-- [x] OpenNext Worker build and Wrangler dry-run; generated Worker bundle was accepted by Wrangler.
-- [x] Local workerd integration with Hyperdrive binding and Prisma's `workerd` generated runtime: GitHub Actions run 139 passed all 15 steps on commit `6e4297a8206a8006e711665f60bdbbd663649e81`. This validates the local override and Worker runtime, not a remote Hyperdrive resource.
-- [ ] Browser-level preview test of the WASM worker and sandbox iframe. The latest Vercel deployment attempt for this PR was rejected by the account's daily deployment limit; no Cloudflare staging URL exists yet.
-- [ ] Create and verify a real Hyperdrive configuration using the existing database endpoint and credentials. Cloudflare account inspection on 2026-12-02 returned zero Hyperdrive configurations.
-- [ ] Remote Hyperdrive staging test against isolated/non-production database data.
-- [ ] Verify AI provider requests using a non-production Worker secret.
-- [ ] Verify private Vercel Blob attachment read path in the Worker runtime.
-- [ ] R2 activation, private bucket, synthetic upload/download SHA-256 and restore test. Cloudflare API returned error 10042: R2 must first be enabled through the Cloudflare Dashboard.
-- [ ] Full staging acceptance and rollback rehearsal.
+## Data, privacy, and rollback invariants
 
-## Current external blockers (verified 2026-12-02)
-
-- Cloudflare Hyperdrive list is empty (0 configurations). A real database endpoint and credentials must be provisioned securely before remote Worker database testing.
-- Cloudflare R2 is not enabled; its API refuses bucket listing with error 10042 and instructs enabling R2 in the Dashboard. No bucket or object transfer exists.
-- Vercel's deployment bot rejected the PR deployment because the account exceeded the free daily deployment quota (`api-deployments-free-per-day`). The existing Vercel source deployment remains the rollback origin; no plan upgrade was performed.
-- The VM's `/data` volume and `/tmp` tmpfs were both full during inspection. No local build/install was started and no files were deleted to make space.
-
-## Data and cutover invariants
-
-- No production database migrations, schema changes, or data copies as part of this hosting migration.
-- No deletion, overwrite, renaming, or revocation of Vercel Blob objects or source backups.
-- No real backup transfer until the destination bucket exists, is private, and has been tested with a synthetic object.
-- For every migrated object, verify size and SHA-256 from source and destination; reconcile Blob objects against all attachment references in PostgreSQL.
-- Never put secret values in Git, CI logs, browser bundles, or chat.
-- No merge to `main`, production deployment, DNS cutover, paid-plan activation, or destructive cleanup without the required explicit approval. Keep Vercel intact as rollback origin.
+- Keep the former database intact until the D1 migration and application acceptance are complete.
+- Do not delete, overwrite, or expose any existing R2 objects or legacy storage.
+- Keep D1 and R2 private; no public R2 domain.
+- Keep provider credentials in Worker Secrets; never put secret values in Git, CI logs, browser bundles, or chat.
+- Use only disposable test records/objects for live acceptance and remove only the exact resources created by the test.
+- No paid-plan upgrade, new API token, DNS cutover, or changes to unrelated Workers.
+- The workers.dev application URL is publicly reachable; application authentication and rate limits must remain enabled.
 
 ## Official technical references
 
 - Cloudflare OpenNext bindings: https://opennext.js.org/cloudflare/bindings
-- OpenNext database guidance: https://opennext.js.org/cloudflare/howtos/db
-- Cloudflare Hyperdrive local development: https://developers.cloudflare.com/hyperdrive/configuration/local-development/
-- Cloudflare Hyperdrive with PostgreSQL: https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/
-- Cloudflare Hyperdrive with Prisma: https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/prisma-orm/
+- Cloudflare D1: https://developers.cloudflare.com/d1/
+- Cloudflare R2: https://developers.cloudflare.com/r2/
+- Cloudflare Workers Builds: https://developers.cloudflare.com/workers/ci-cd/builds/
