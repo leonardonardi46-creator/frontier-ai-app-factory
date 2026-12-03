@@ -248,7 +248,9 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
           <p className="mt-10 flex items-center justify-center gap-1.5 text-[11px] text-[#91a5c2]"><Sparkles size={12} /> One good idea is all it takes.</p>
         </div>
       </main>
-      {showNew && <NewProjectDialog onClose={() => setShowNew(false)} onCreated={(project) => { setProjects((current) => [{ ...project, _count: { requirements: 0, checkpoints: 0 } }, ...current]); setShowNew(false); router.push(`/projects/${project.id}`); }} />}
+      {showNew && <NewProjectDialog onClose={() => setShowNew(false)} onCreated={(project) => { setProjects((current) => [{ ...project, _count: { requirements: 0, checkpoints: 0 } }, ...current]); setShowNew(false); const buildPrompt = project.description.trim() || `Crea un'app funzionante chiamata "${project.name}". Realizza una prima versione completa e utilizzabile.`;
+                const prompt = `Crea l'app "${project.name}".\n\n${buildPrompt}`;
+                router.push(`/projects/${project.id}?ai=build&prompt=${encodeURIComponent(prompt)}`); }} />}
     </div>
   );
 }
