@@ -110,7 +110,7 @@ function GitHubDialog({ projectId, projectName, onClose }: { projectId: string; 
   );
 }
 
-function PreviewFrame({ javascript, error }: { javascript: string; error: string }) {
+function PreviewFrame({ javascript, error, onRepair, repairing }: { javascript: string; error: string; onRepair: (diagnostic: string) => void; repairing: boolean }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [runtimeError, setRuntimeError] = useState("");
   useEffect(() => {
@@ -132,7 +132,7 @@ function PreviewFrame({ javascript, error }: { javascript: string; error: string
   const visibleError = error || runtimeError;
   return (
     <div className="relative h-full min-h-[360px] bg-[#101a2d]">
-      {visibleError && <div className="absolute inset-x-3 top-3 z-10"><Alert>{visibleError}</Alert></div>}
+      {visibleError && <div className="absolute inset-x-3 top-3 z-10 space-y-2"><Alert>{visibleError}</Alert><button type="button" onClick={() => onRepair(visibleError)} disabled={repairing} className="flex items-center gap-2 rounded-lg bg-[#0ea5c6] px-3 py-2 text-xs font-semibold text-white shadow-lg disabled:opacity-60"><Sparkles size={14} />{repairing ? "Correzione AI in corso..." : "Correggi con AI"}</button></div>}
       {!javascript && !visibleError ? <div className="grid h-full min-h-[360px] place-items-center p-8 text-center"><div><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#15223a] text-[#52715e]"><Eye size={19} /></div><p className="mt-3 text-sm font-medium">Preview your app</p><p className="mt-1 text-xs text-[#91a5c2]">Save your code to build a live preview.</p></div></div> :
         javascript && !error ? <iframe ref={frameRef} title="Isolated application preview" sandbox="allow-scripts allow-forms allow-popups allow-downloads" referrerPolicy="no-referrer" srcDoc={srcDoc} className="h-full min-h-[360px] w-full border-0 bg-[#101a2d]" /> : null}
     </div>
@@ -156,6 +156,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   const [provider, setProvider] = useState<"openai" | "anthropic" | "ollama" | "nvidia">("nvidia");
   const [previewCode, setPreviewCode] = useState("");
   const [previewError, setPreviewError] = useState("");
+  const [previewRepairing, setPreviewRepairing] = useState(false);
   const previewedCodeRef = useRef("");
   const previewInFlightRef = useRef("");
   const [newRequirement, setNewRequirement] = useState("");
@@ -285,6 +286,32 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
       setBusy(false);
     }
   }, [code, projectId]);
+
+  const repairPreview = useCallback(async (diagnostic: string) => {
+    if (previewRepairing || !code.trim()) return;
+    setPreviewRepairing(true);
+    setPreviewError("");
+    try {
+      const result = await api<{ code: string; project: Project }>(`/api/projects/${projectId}/preview/repair`, {
+        method: "POST",
+        body: JSON.stringify({ code, diagnostic }),
+      });
+      const javascript = await compilePreviewInBrowser(result.code);
+      setProject(result.project);
+      setCode(result.code);
+      setSavedCode(result.code);
+      setPreviewCode(javascript);
+      previewedCodeRef.current = result.code;
+      setPreviewError("");
+      setTab("preview");
+      setNotice("L'AI ha corretto il codice. Ora puoi usare l'app.");
+      window.setTimeout(() => setNotice(""), 3200);
+    } catch (reason) {
+      setPreviewError(reason instanceof Error ? reason.message : "Correzione automatica non riuscita");
+    } finally {
+      setPreviewRepairing(false);
+    }
+  }, [code, projectId, previewRepairing]);
 
   useEffect(() => {
     if (tab !== "preview" || !code.trim()) return;
@@ -480,7 +507,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
               <MonacoEditor height="100%" language="typescript" theme="vs-dark" value={code} onChange={(value) => setCode(value ?? "")} options={{ minimap: { enabled: false }, fontSize: 13, lineHeight: 21, wordWrap: "on", scrollBeyondLastLine: false, padding: { top: 16, bottom: 20 }, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", tabSize: 2, automaticLayout: true, renderLineHighlight: "gutter", scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />
             </div>
             <div className={`${tab === "preview" ? "block" : "hidden"} h-full`}>
-              <PreviewFrame key={previewCode} javascript={previewCode} error={code.trim() ? previewError : "L'app non contiene ancora codice da visualizzare."} />
+              <PreviewFrame key={previewCode} javascript={previewCode} error={code.trim() ? previewError : "L'app non contiene ancora codice da visualizzare."} onRepair={(diagnostic) => void repairPreview(diagnostic)} repairing={previewRepairing} />
             </div>
           </div>
 
