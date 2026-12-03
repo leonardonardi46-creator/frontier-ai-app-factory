@@ -96,7 +96,7 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   const renamedProjectRead = await fetch(`${origin}/api/projects/${project.id}`, { headers: headers(cookie) });
   ensure((await json(renamedProjectRead)).project.name === "Integration Project Renamed", "renamed project name was not persisted");
 
-  // This suite always runs against a disposable local Cloudflare workerd instance with D1 and R2 bindings.
+  // This suite always runs against a disposable local Cloudflare workerd instance with PostgreSQL via Hyperdrive and R2 bindings.
   {
     const filesEndpoint = `${origin}/api/projects/${project.id}/ai/files`;
     const singlePath = `chat/${project.id}/${randomUUID()}-single.txt`;
@@ -184,7 +184,7 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   }
 
   const projectRead = await fetch(`${origin}/api/projects/${project.id}`, { headers: headers(cookie) });
-  ensure(projectRead.ok && (await json(projectRead)).project.name === "Integration Project", "project read failed");
+  ensure(projectRead.ok && (await json(projectRead)).project.name === "Integration Project Renamed", "project read after rename failed");
   const projectUpdate = await fetch(`${origin}/api/projects/${project.id}`, {
     method: "PATCH",
     headers: headers(cookie),
