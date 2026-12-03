@@ -30,15 +30,27 @@ function jsonError(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
-function limitUploadStream(stream: ReadableStream<Uint8Array>, maximumBytes: number) {
+function createFixedLengthUpload(stream: ReadableStream<Uint8Array>, expectedBytes: number, maximumBytes: number) {
+  if (!Number.isSafeInteger(expectedBytes) || expectedBytes < 0 || expectedBytes > maximumBytes) {
+    throw new Error("Upload size is outside the permitted range");
+  }
   let received = 0;
-  return stream.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+  const fixed = new FixedLengthStream(expectedBytes);
+  const limited = stream.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       received += chunk.byteLength;
-      if (received > maximumBytes) throw new Error("Upload part exceeds the permitted size");
+      if (received > maximumBytes || received > expectedBytes) {
+        throw new Error("Upload exceeds the declared size");
+      }
       controller.enqueue(chunk);
     },
+    flush() {
+      if (received !== expectedBytes) {
+        throw new Error("Upload does not match the declared size");
+      }
+    },
   }));
+  return { body: fixed.readable, pump: limited.pipeTo(fixed.writable) };
 }
 
 export async function POST(request: Request, { params }: RouteContext) {
@@ -62,7 +74,11 @@ export async function POST(request: Request, { params }: RouteContext) {
       if (!Number.isSafeInteger(size) || size < 0 || size > MAX_UPLOAD_SIZE || size > SINGLE_UPLOAD_LIMIT) return jsonError("File exceeds the upload limit", 413);
       const contentType = request.headers.get("content-type") || "application/octet-stream";
       if (!request.body) return jsonError("Upload body is empty");
-      await bucket.put(pathname, limitUploadStream(request.body, SINGLE_UPLOAD_LIMIT), { httpMetadata: { contentType } });
+      const upload = createFixedLengthUpload(request.body, size, SINGLE_UPLOAD_LIMIT);
+      await Promise.all([
+        bucket.put(pathname, upload.body, { httpMetadata: { contentType } }),
+        upload.pump,
+      ]);
       return NextResponse.json({ pathname });
     }
 
@@ -75,7 +91,15 @@ export async function POST(request: Request, { params }: RouteContext) {
         return jsonError("Invalid multipart upload part");
       }
       if (!request.body) return jsonError("Upload part body is empty");
-      const part = await bucket.resumeMultipartUpload(pathname, uploadId).uploadPart(partNumber, limitUploadStream(request.body, MULTIPART_CHUNK_SIZE));
+      const partCount = Math.ceil(totalSize / MULTIPART_CHUNK_SIZE);
+      const expectedPartSize = partNumber < partCount
+        ? MULTIPART_CHUNK_SIZE
+        : totalSize - MULTIPART_CHUNK_SIZE * (partCount - 1);
+      const upload = createFixedLengthUpload(request.body, expectedPartSize, MULTIPART_CHUNK_SIZE);
+      const [part] = await Promise.all([
+        bucket.resumeMultipartUpload(pathname, uploadId).uploadPart(partNumber, upload.body),
+        upload.pump,
+      ]);
       return NextResponse.json({ part });
     }
 
