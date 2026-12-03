@@ -95,6 +95,8 @@ model CopilotMessage {
   role           String
   content        String
   sequence       Int
+  mode           String              @default("chat")
+  attachments    Json?
   conversationId String
   createdAt      DateTime            @default(now())
   conversation   CopilotConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
