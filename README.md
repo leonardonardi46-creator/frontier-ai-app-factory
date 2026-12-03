@@ -49,7 +49,7 @@ The editor's AI panel has separate **Build app** and **AI chat** tabs. The build
 
 ### Private chat attachments
 
-Create a **private Vercel Blob store**. The app uses `BLOB_READ_WRITE_TOKEN` for private read/write operations and upload-token signing. When running on Cloudflare Workers or another non-Vercel runtime, configure this value as a server-side secret; Vercel's automatic OIDC credentials are available to Vercel Functions, not to an external Worker. `BLOB_WEBHOOK_PUBLIC_KEY` is not required by this app. Uploads go directly from the browser to Blob, remain private, and expire after 30 days. Vercel Blob has a 5 TB per-file maximum, not unlimited storage; usage is subject to the store's quota and pricing.
+Chat attachments are stored privately in the Cloudflare R2 bucket bound as `FRONTIER_FILES`. Small files use a streamed Worker upload; larger files use R2 multipart uploads through authenticated, project-scoped API routes. Objects are not publicly exposed. The Worker accesses R2 through its binding; no Vercel Blob account or token is used.
 
 The app extracts text from text/code files and PDFs, and can send JPEG, PNG, or WebP images to the NVIDIA vision model. File uploads of other types are accepted but their contents are not interpreted. Scanned PDFs need OCR; images larger than 4 MiB each or 8 MiB total are stored but omitted from AI requests. NVIDIA also imposes its own context and request limits.
 
@@ -65,7 +65,7 @@ GitHub publishing asks the user for a personal access token for that one request
 - Authenticated project and requirement CRUD with per-owner access checks (admins can access all projects).
 - Monaco TypeScript/TSX editor, server-persisted code, transactional checkpoints, and checkpoint restore.
 - Explicit local Ollama, OpenAI Chat Completions, Anthropic Messages, and NVIDIA NIM providers, with app-building and general-chat experiences plus NVIDIA image generation.
-- Authenticated private Vercel Blob uploads for chat attachments, with format-aware text/PDF/image handling and expiring storage.
+- Authenticated private Cloudflare R2 uploads for chat attachments, with streamed and multipart uploads plus format-aware text/PDF/image handling.
 - Preview compilation with esbuild in a server route, rendered inside an iframe using `sandbox="allow-scripts"` without same-origin access. Its Content Security Policy blocks network connections, forms, external assets, and other resource types.
 - Authenticated ZIP export and GitHub repository creation/source upload.
 - Focused unit tests plus GitHub Actions checks for migrations, lint, type-check, tests, and production build.
@@ -83,16 +83,16 @@ npm run test:integration
 
 The integration test expects the Compose database to be running with migrations applied and a production build available. Start the Compose database and apply migrations before local use or production deployment.
 
-## Free hosted demo (Vercel + Neon)
+## Cloudflare Workers deployment
 
-For a small personal demo, the app can run on Vercel Hobby with a Neon Free PostgreSQL database. Both plans are $0 but have usage limits; Neon Free is not a trial, and includes 1 GB of storage per project, 100 compute-unit hours per month, and scale-to-zero after inactivity. Vercel Hobby also has monthly usage quotas. Check the current [Neon plan details](https://neon.com/pricing) and [Vercel Hobby limits](https://vercel.com/docs/plans/hobby) before deploying.
+The production target for this project is GitHub plus Cloudflare Workers. GitHub hosts the source and branch history; Cloudflare Workers Builds builds and deploys the `cloudflare/workers-no-containers` branch. The Worker serves the Next.js application and API routes.
 
-1. Push the project to a GitHub repository and import it into Vercel.
-2. Create a Neon Free project and add its pooled PostgreSQL connection string as `DATABASE_URL` in the Vercel project's environment variables.
-3. Set the Vercel build command to `npm run db:deploy && npm run build` so committed migrations are applied before each deployment.
-4. After the first deployment, set `APP_URL` to the app's canonical HTTPS URL and redeploy.
+Runtime services:
+- Neon PostgreSQL through the Cloudflare Hyperdrive binding `HYPERDRIVE`.
+- Private Cloudflare R2 object storage through the `FRONTIER_FILES` binding.
+- NVIDIA NIM through the server-side `NVIDIA_API_KEY` Cloudflare Secret.
 
-This deployment makes the app and PostgreSQL data reachable online. Add `NVIDIA_API_KEY` to the Vercel project's environment variables to enable NVIDIA chat and image generation. Create and connect a **private Vercel Blob store** to enable chat uploads. Do not put the key in client-side code or commit it to the repository.
+Configure secrets in the Cloudflare Worker settings. Do not configure Vercel as a build, hosting, database, or file-storage dependency. R2 uploads are private and are only available through authenticated application routes.
 
 ## Release and other deployments
 
