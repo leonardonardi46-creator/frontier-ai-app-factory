@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AIChatPanel } from "@/components/AIChatPanel";
 import { PROJECT_STARTER_CODE } from "@/lib/project-template";
 import { compilePreviewInBrowser } from "@/lib/preview-client";
@@ -142,6 +142,8 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   const [provider, setProvider] = useState<"openai" | "anthropic" | "ollama" | "nvidia">("nvidia");
   const [previewCode, setPreviewCode] = useState("");
   const [previewError, setPreviewError] = useState("");
+  const previewedCodeRef = useRef("");
+  const previewInFlightRef = useRef("");
   const [newRequirement, setNewRequirement] = useState("");
   const [showGitHub, setShowGitHub] = useState(false);
   const [showAI, setShowAI] = useState(false);
@@ -215,13 +217,15 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
     }
   }
 
-  async function buildPreview(source = code) {
+  const buildPreview = useCallback(async (source = code) => {
     if (!source.trim()) {
       setPreviewCode("");
-      setPreviewError("Add a React component to preview.");
+      setPreviewError("Aggiungi il codice dell'app per visualizzare l'anteprima.");
       setTab("preview");
       return false;
     }
+    if (previewInFlightRef.current === source) return false;
+    previewInFlightRef.current = source;
     setBusy(true);
     setPreviewError("");
     try {
@@ -231,17 +235,31 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
       });
       const javascript = await compilePreviewInBrowser(result.source);
       setPreviewCode(javascript);
+      previewedCodeRef.current = source;
       setTab("preview");
       return true;
     } catch (reason) {
       setPreviewCode("");
-      setPreviewError(reason instanceof Error ? reason.message : "Unable to compile preview");
+      previewedCodeRef.current = "";
+      setPreviewError(reason instanceof Error ? reason.message : "Impossibile compilare l'anteprima");
       setTab("preview");
       return false;
     } finally {
+      previewInFlightRef.current = "";
       setBusy(false);
     }
-  }
+  }, [code, projectId]);
+
+  useEffect(() => {
+    if (tab !== "preview") return;
+    if (!code.trim()) {
+      setPreviewCode("");
+      setPreviewError("L'app non contiene ancora codice da visualizzare.");
+      return;
+    }
+    if (previewedCodeRef.current === code || previewInFlightRef.current === code) return;
+    void buildPreview(code);
+  }, [tab, code, buildPreview]);
 
   async function handleAppGenerated(generatedCode: string) {
     setCode(generatedCode);
@@ -383,7 +401,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden items-center gap-1 text-[10px] text-[#91a5c2] sm:flex"><FileCode2 size={12} /> App.tsx</span>
-              <button onClick={() => void buildPreview()} disabled={busy} className="flex items-center gap-1.5 rounded-lg border border-[#344560] bg-[#101a2d] px-2.5 py-1.5 text-[11px] font-medium text-[#45554c] hover:bg-[#15223a]"><RefreshCcw size={12} className={busy && tab === "preview" ? "animate-spin" : ""} /> Run preview</button>
+              {tab === "preview" && busy && <span className="flex items-center gap-1.5 text-[10px] text-[#91a5c2]"><LoaderCircle size={12} className="animate-spin" /> Avvio anteprima…</span>}
               <button onClick={() => setShowAI(!showAI)} className="flex items-center gap-1.5 rounded-lg bg-[#263650] px-2.5 py-1.5 text-[11px] font-medium text-[#67e8f9] hover:bg-[#263650]"><Sparkles size={12} /> <span className="hidden sm:inline">Ask AI</span></button>
             </div>
           </div>
