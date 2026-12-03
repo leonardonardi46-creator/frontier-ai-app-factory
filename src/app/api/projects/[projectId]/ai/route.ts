@@ -7,6 +7,7 @@ import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { validatePreviewSource, PreviewCompileError } from "@/lib/preview";
 import { generateSchema } from "@/lib/schemas";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
@@ -22,6 +23,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       include: { requirements: { select: { title: true, details: true } } },
     });
     if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    const limited = await enforceRateLimit(request, "ai-generate", 10, 10 * 60, user.id);
+    if (limited) return limited;
 
     const providerName = input.provider ?? process.env.AI_PROVIDER ?? "nvidia";
     if (providerName !== "openai" && providerName !== "anthropic" && providerName !== "ollama" && providerName !== "nvidia") {
