@@ -3,6 +3,7 @@ import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
 import { loadAttachments } from "@/lib/ai/attachments";
 import { AIProviderError, createAIProvider, isOllamaAvailable } from "@/lib/ai/provider";
 import { getDb } from "@/lib/db";
+import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { validatePreviewSource, PreviewCompileError } from "@/lib/preview";
 import { generateSchema } from "@/lib/schemas";
@@ -98,16 +99,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         throw repairError;
       }
     }
-    const updatedProject = await getDb().$transaction(async (transaction) => {
-      const updated = await transaction.project.update({
-        where: { id: project.id },
-        data: { currentCode: code },
-      });
-      await transaction.checkpoint.create({
-        data: { projectId: project.id, label: `AI update (${providerName})`, code },
-      });
-      return updated;
-    });
+    const updatedProject = await saveCodeWithCheckpoint(project.id, `AI update (${providerName})`, code);
     return NextResponse.json({ project: updatedProject, code, provider: providerName });
   } catch (error) {
     if (error instanceof AIProviderError) {
