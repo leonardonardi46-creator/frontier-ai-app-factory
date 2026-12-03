@@ -23,7 +23,7 @@ type Message = {
 };
 type SavedConversation = {
   id: string; title: string; updatedAt: string;
-  messages: Array<{ sequence: number; role: "user" | "assistant"; content: string; mode?: ChatMode; attachments?: Attachment[] }>;
+  messages: Array<{ sequence?: number; role: "user" | "assistant"; content: string; mode?: ChatMode; attachments?: Attachment[] }>;
 };
 type Provider = { id: ProviderId; configured: boolean };
 type ResponseData<T> = T & { error?: string };
@@ -238,7 +238,8 @@ export function AIChatPanel({
   const allConversationMessages = [...buildMessages, ...chatMessages]
     .filter((message) => message.id !== "build-welcome" && message.id !== "chat-welcome")
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-  const messages = allConversationMessages.length ? allConversationMessages : [mode === "build" ? buildMessages[0] : chatMessages[0]].filter(Boolean);
+  const fallbackMessage = mode === "build" ? buildMessages[0] : chatMessages[0];
+  const messages: Message[] = allConversationMessages.length ? allConversationMessages : fallbackMessage ? [fallbackMessage] : [];
   const attachments = pendingFiles[mode];
 
   function updateMessages(target: ChatMode, update: (previous: Message[]) => Message[]) {
