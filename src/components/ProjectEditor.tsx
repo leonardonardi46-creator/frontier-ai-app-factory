@@ -251,12 +251,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   }, [code, projectId]);
 
   useEffect(() => {
-    if (tab !== "preview") return;
-    if (!code.trim()) {
-      setPreviewCode("");
-      setPreviewError("L'app non contiene ancora codice da visualizzare.");
-      return;
-    }
+    if (tab !== "preview" || !code.trim()) return;
     if (previewedCodeRef.current === code || previewInFlightRef.current === code) return;
     void buildPreview(code);
   }, [tab, code, buildPreview]);
@@ -428,7 +423,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
               <MonacoEditor height="100%" language="typescript" theme="vs-dark" value={code} onChange={(value) => setCode(value ?? "")} options={{ minimap: { enabled: false }, fontSize: 13, lineHeight: 21, wordWrap: "on", scrollBeyondLastLine: false, padding: { top: 16, bottom: 20 }, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", tabSize: 2, automaticLayout: true, renderLineHighlight: "gutter", scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />
             </div>
             <div className={`${tab === "preview" ? "block" : "hidden"} h-full`}>
-              <PreviewFrame javascript={previewCode} error={previewError} />
+              <PreviewFrame javascript={previewCode} error={code.trim() ? previewError : "L'app non contiene ancora codice da visualizzare."} />
             </div>
           </div>
 
