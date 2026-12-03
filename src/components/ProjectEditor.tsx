@@ -110,15 +110,21 @@ function GitHubDialog({ projectId, projectName, onClose }: { projectId: string; 
   );
 }
 
-function PreviewFrame({ javascript, error, onRepair, repairing }: { javascript: string; error: string; onRepair: (diagnostic: string) => void; repairing: boolean }) {
+function PreviewFrame({ projectId, javascript, error, onRepair, repairing }: { projectId: string; javascript: string; error: string; onRepair: (diagnostic: string) => void; repairing: boolean }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [runtimeError, setRuntimeError] = useState("");
   useEffect(() => {
     function handlePreviewMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return;
-      const data = event.data as { type?: string; message?: string } | null;
+      const data = event.data as { type?: string; message?: string; value?: Record<string, string> } | null;
       if (data?.type === "frontier-preview-error") {
         setRuntimeError((data.message || "Errore JavaScript durante l'avvio dell'app").slice(0, 1200));
+      }
+      if (data?.type === "frontier-preview-storage" && data.value && typeof data.value === "object") {
+        try {
+          const serialized = JSON.stringify(data.value);
+          if (serialized.length <= 200_000) window.localStorage.setItem(`frontier-preview:${projectId}`, serialized);
+        } catch { /* Storage is optional when browser privacy settings block it. */ }
       }
     }
     window.addEventListener("message", handlePreviewMessage);
@@ -127,8 +133,16 @@ function PreviewFrame({ javascript, error, onRepair, repairing }: { javascript: 
   const srcDoc = useMemo(() => {
     if (!javascript) return "";
     const encoded = btoa(encodeURIComponent(javascript));
-    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data: blob:; media-src https: data: blob:; font-src https: data:; connect-src https: wss:; form-action https:; base-uri 'none'; object-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body,#root{margin:0;min-height:100%;font-family:system-ui,sans-serif}</style></head><body><div id="root"></div><script>function reportPreviewError(message){try{parent.postMessage({type:"frontier-preview-error",message:String(message||"Errore JavaScript").slice(0,1200)},"*")}catch(e){}}window.addEventListener("error",function(event){reportPreviewError(event.message||event.error&&event.error.message)});window.addEventListener("unhandledrejection",function(event){reportPreviewError(event.reason&&event.reason.message||event.reason)});const payload="${encoded}";const source=decodeURIComponent(atob(payload));const app=document.createElement("script");app.textContent=source;document.body.appendChild(app);</script></body></html>`;
-  }, [javascript]);
+    let savedStorage: Record<string, string> = {};
+    try {
+      if (typeof window !== "undefined") {
+        const saved = window.localStorage.getItem(`frontier-preview:${projectId}`);
+        if (saved) savedStorage = JSON.parse(saved) as Record<string, string>;
+      }
+    } catch { /* Start with empty app storage if browser privacy settings block it. */ }
+    const encodedStorage = btoa(encodeURIComponent(JSON.stringify(savedStorage)));
+    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data: blob:; media-src https: data: blob:; font-src https: data:; connect-src https: wss:; form-action https:; base-uri 'none'; object-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body,#root{margin:0;min-height:100%;font-family:system-ui,sans-serif}</style></head><body><div id="root"></div><script>function reportPreviewError(message){try{parent.postMessage({type:"frontier-preview-error",message:String(message||"Errore JavaScript").slice(0,1200)},"*")}catch(e){}}window.addEventListener("error",function(event){reportPreviewError(event.message||event.error&&event.error.message)});window.addEventListener("unhandledrejection",function(event){reportPreviewError(event.reason&&event.reason.message||event.reason)});const storagePayload="${encodedStorage}";const storageSeed=JSON.parse(decodeURIComponent(atob(storagePayload)));const storageData=new Map(Object.entries(storageSeed));const appStorage={get length(){return storageData.size},key(index){return Array.from(storageData.keys())[index]??null},getItem(key){const value=storageData.get(String(key));return value===undefined?null:value},setItem(key,value){storageData.set(String(key),String(value));parent.postMessage({type:"frontier-preview-storage",value:Object.fromEntries(storageData)},"*")},removeItem(key){storageData.delete(String(key));parent.postMessage({type:"frontier-preview-storage",value:Object.fromEntries(storageData)},"*")},clear(){storageData.clear();parent.postMessage({type:"frontier-preview-storage",value:{}},"*")}};try{Object.defineProperty(window,"localStorage",{configurable:true,value:appStorage})}catch(e){reportPreviewError("Impossibile inizializzare lo spazio dati locale dell'app")};const payload="${encoded}";const source=decodeURIComponent(atob(payload));const app=document.createElement("script");app.textContent=source;document.body.appendChild(app);</script></body></html>`;
+  }, [javascript, projectId]);
   const visibleError = error || runtimeError;
   return (
     <div className="relative h-full min-h-[360px] bg-[#101a2d]">
@@ -507,7 +521,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
               <MonacoEditor height="100%" language="typescript" theme="vs-dark" value={code} onChange={(value) => setCode(value ?? "")} options={{ minimap: { enabled: false }, fontSize: 13, lineHeight: 21, wordWrap: "on", scrollBeyondLastLine: false, padding: { top: 16, bottom: 20 }, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", tabSize: 2, automaticLayout: true, renderLineHighlight: "gutter", scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />
             </div>
             <div className={`${tab === "preview" ? "block" : "hidden"} h-full`}>
-              <PreviewFrame key={previewCode} javascript={previewCode} error={code.trim() ? previewError : "L'app non contiene ancora codice da visualizzare."} onRepair={(diagnostic) => void repairPreview(diagnostic)} repairing={previewRepairing} />
+              <PreviewFrame key={previewCode} projectId={projectId} javascript={previewCode} error={code.trim() ? previewError : "L'app non contiene ancora codice da visualizzare."} onRepair={(diagnostic) => void repairPreview(diagnostic)} repairing={previewRepairing} />
             </div>
           </div>
 
