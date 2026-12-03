@@ -101,3 +101,11 @@ model CopilotMessage {
 
   @@unique([conversationId, sequence])
 }
+
+model RateLimitBucket {
+  key         String @id
+  windowStart Int
+  count       Int    @default(0)
+
+  @@index([windowStart])
+}
