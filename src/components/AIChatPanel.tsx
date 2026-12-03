@@ -356,7 +356,7 @@ export function AIChatPanel({
     sendBuildPromptRef.current = async (prompt: string) => {
       await sendMessage(undefined, prompt, "build");
     };
-  }, [sendMessage]);
+  });
 
   useEffect(() => {
     const prompt = initialPrompt.trim();
