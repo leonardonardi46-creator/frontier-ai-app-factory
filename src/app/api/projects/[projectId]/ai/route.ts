@@ -66,7 +66,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         ? ""
         : input.currentCode ?? project.currentCode,
       requirements: project.requirements,
-      history: input.history,
+      history: input.history.map(({ role, content }) => ({ role, content })),
       attachmentContext: attachments.context,
       images: attachments.images,
       model: input.model || savedModels?.build || undefined,
