@@ -29,6 +29,14 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   const iconResponse = await fetch(`${origin}/icon-192.png`);
   ensure(iconResponse.ok && iconResponse.headers.get("content-type")?.includes("image/png"), "PWA icon is unavailable");
 
+  const previewRuntime = await fetch(`${origin}/frontier-preview-runtime.js`);
+  const previewRuntimeText = await previewRuntime.text();
+  ensure(previewRuntime.ok && previewRuntimeText.length > 1000, "browser preview runtime asset is unavailable or incomplete");
+  ensure(previewRuntimeText.includes("createRoot"), "browser preview runtime does not expose ReactDOM.createRoot");
+  const esbuildWasm = await fetch(`${origin}/esbuild.wasm`);
+  const esbuildWasmBytes = await esbuildWasm.arrayBuffer();
+  ensure(esbuildWasm.ok && esbuildWasmBytes.byteLength > 100_000, "esbuild WebAssembly asset is unavailable or incomplete");
+
   const unauthenticated = await fetch(`${origin}/api/projects`);
   ensure(unauthenticated.status === 401, "projects must require authentication");
 
@@ -50,6 +58,12 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   );
   const cookie = sessionCookie.split(";")[0];
   ensure(Boolean(cookie), "registration must issue a session cookie");
+
+  const concurrentChecks = await Promise.all(Array.from({ length: 12 }, async (_, index) => {
+    const endpoint = index % 3 === 0 ? "/api/auth/me" : index % 3 === 1 ? "/api/projects" : "/api/ai/preferences";
+    return fetch(`${origin}${endpoint}`, { headers: headers(cookie) });
+  }));
+  ensure(concurrentChecks.every((response) => response.ok), "concurrent authenticated requests lost their Cloudflare D1 request context");
 
   const defaultPreferences = await fetch(`${origin}/api/ai/preferences`, { headers: headers(cookie) });
   ensure(defaultPreferences.ok, "D1 AI preferences read failed");
