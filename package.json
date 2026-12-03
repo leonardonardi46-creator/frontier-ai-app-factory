@@ -21,8 +21,8 @@
     "test": "vitest run",
     "test:integration": "node scripts/integration-test.mjs",
     "db:generate": "prisma generate",
-    "db:migrate": "wrangler d1 migrations apply frontier-ai-app-factory-db --local",
-    "db:deploy": "wrangler d1 migrations apply frontier-ai-app-factory-db --remote",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "cf:build": "prisma generate && opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare preview",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
@@ -31,7 +31,6 @@
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
-    "@prisma/adapter-d1": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tailwindcss/forms": "^0.5.10",
     "bcryptjs": "^3.0.2",
@@ -44,7 +43,9 @@
     "react-dom": "^19.2.3",
     "zod": "^4.1.12",
     "esbuild-wasm": "0.28.2",
-    "sucrase": "^3.35.1"
+    "sucrase": "^3.35.1",
+    "@prisma/adapter-pg": "^7.10.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.20.19",
@@ -62,6 +63,7 @@
     "typescript": "^5.9.3",
     "vitest": "^4.0.8",
     "wrangler": "^4.170.0",
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.1",
+    "@types/pg": "^8.23.1"
   }
 }
