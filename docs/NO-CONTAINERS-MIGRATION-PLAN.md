@@ -6,7 +6,7 @@
 
 - Repository: https://github.com/leonardonardi46-creator/frontier-ai-app-factory
 - Default/release branch: `main`
-- Current main commit: `043b9d4ada51bf81f182bf812add6c9a7cb40904`
+- Release code/config commit: `043b9d4ada51bf81f182bf812add6c9a7cb40904` (subsequent commits update release documentation only).
 - Public app: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
 - Worker: `frontier-ai-app-factory`
 - Final Cloudflare Workers Build: `64872537-3023-4f26-b1bd-57fa6ef19a6e` — success
