@@ -4,9 +4,12 @@ import { createSession, isSameOrigin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson } from "@/lib/http";
 import { credentialsSchema } from "@/lib/schemas";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
+  const limited = await enforceRateLimit(request, "auth-register", 5, 60 * 60);
+  if (limited) return limited;
   try {
     const { email, password } = credentialsSchema.parse(await readJson(request));
     const passwordHash = await hash(password, 12);
