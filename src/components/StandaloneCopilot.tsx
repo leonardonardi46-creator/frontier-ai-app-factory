@@ -37,7 +37,7 @@ export default function StandaloneCopilot({ embedded = false }: { embedded?: boo
       const data = await response.json() as { conversations?: Array<{ id: string; title: string; updatedAt: string; messages: Turn[] }> };
       const cloud = (data.conversations ?? []).map((item) => ({
         id: item.id, title: item.title, updatedAt: new Date(item.updatedAt).getTime(),
-        messages: Array.isArray(item.messages) ? item.messages : [],
+        messages: Array.isArray(item.messages) ? item.messages.map((message) => ({ ...message, attachments: Array.isArray(message.attachments) ? message.attachments : [] })) : [],
       }));
       if (cloud.length) {
         setThreads(cloud); setActiveId(cloud[0].id);
