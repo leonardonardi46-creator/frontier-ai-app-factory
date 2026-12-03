@@ -43,8 +43,10 @@ function buildPrompt(input: GenerateInput) {
   return [
     "Act as a senior React product engineer and build a complete, polished, functional app from the user's request.",
     "Return only a complete TSX module with a default-exported React component, without Markdown fences or explanation.",
-    "Implement the requested screens and interactions, with responsive and accessible UI. Use realistic sample content where useful.",
-    "Keep the app self-contained: use React, standard HTML elements, and inline styles only. Do not import packages, use remote assets, or rely on a backend or network access.",
+    "Implement a complete, usable application: every visible button, form, tab, filter, navigation item, and primary interaction must work. Include realistic sample content and meaningful state changes; never render a static mockup when the user requested a working app.",
+    "Use React.useState, React.useEffect, React.useMemo, and other React hooks through the global React object; React and ReactDOM are available globally. Do not use bare hook names.",
+    "Keep the app self-contained: use React, standard HTML elements, and inline styles only. Do not import packages or rely on a backend. External images, fonts, and public HTTPS APIs may be used when helpful, but gracefully handle unavailable network resources.",
+    "Use semantic forms and accessible controls. Make layouts responsive for mobile and desktop. Ensure the default component renders immediately without browser-only module imports.",
     "When updating existing code, preserve its working features and make only the requested changes.",
     `Conversation:\n${input.history?.map((message) => `${message.role}: ${message.content}`).join("\n") || "No previous messages."}`,
     `Requirements:\n${requirements || "None provided."}`,
