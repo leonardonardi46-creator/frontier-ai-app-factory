@@ -17,16 +17,10 @@
       "head_sampling_rate": 0.1
     }
   },
-  // Verified Cloudflare Hyperdrive configuration for the Neon production database.
-  // remote:true lets Wrangler's local platform proxy use the deployed Hyperdrive binding;
-  // no local database URL or credential is stored in this repository.
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "8f3435be58f040b9b2969e8892822e00",
-      "remote": true
-    }
-  ],
+  "vars": {
+    "FRONTIER_DB_DRIVER": "d1",
+    "AI_PROVIDER": "nvidia"
+  },
   // Cloudflare D1 application database (EU jurisdiction).
   "d1_databases": [
     {
