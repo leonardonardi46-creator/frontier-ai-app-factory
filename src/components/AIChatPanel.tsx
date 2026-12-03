@@ -159,7 +159,7 @@ export function AIChatPanel({
   const [conversationId, setConversationId] = useState("");
   const conversationIdRef = useRef("");
   const [conversations, setConversations] = useState<SavedConversation[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const [pendingFiles, setPendingFiles] = useState<Record<ChatMode, Attachment[]>>({ build: [], chat: [] });
   const [busy, setBusy] = useState(false);
