@@ -12,7 +12,14 @@ const conversationSchema = z.object({
   messages: z.array(z.object({
     role: z.enum(["user", "assistant"]),
     content: z.string().trim().min(1).max(40000),
-  }).strict()).max(40),
+    mode: z.enum(["build", "chat"]).optional().default("chat"),
+    attachments: z.array(z.object({
+      pathname: z.string().min(1).max(1024),
+      name: z.string().trim().min(1).max(255),
+      size: z.number().int().nonnegative().max(600 * 1024 ** 3).optional(),
+      contentType: z.string().max(255).optional(),
+    }).strict()).max(10).optional().default([]),
+  }).strict()).max(80),
 }).strict();
 
 export async function GET() {
@@ -24,7 +31,7 @@ export async function GET() {
     take: 40,
     select: {
       id: true, title: true, createdAt: true, updatedAt: true,
-      messages: { orderBy: { sequence: "asc" }, select: { role: true, content: true } },
+      messages: { orderBy: { sequence: "asc" }, select: { role: true, content: true, mode: true, attachments: true } },
     },
   });
   return NextResponse.json({ conversations });
@@ -49,7 +56,7 @@ export async function PUT(request: Request) {
       if (input.messages.length) {
         await tx.copilotMessage.createMany({
           data: input.messages.map((message, sequence) => ({
-            conversationId: input.id, sequence, role: message.role, content: message.content,
+            conversationId: input.id, sequence, role: message.role, content: message.content, mode: message.mode, attachments: message.attachments,
           })),
         });
       }
