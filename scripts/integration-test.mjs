@@ -105,6 +105,52 @@ try {
   ensure(created.status === 201, `project creation failed: ${created.status}`);
   const project = (await json(created)).project;
 
+  const filesEndpoint = `${origin}/api/projects/${project.id}/ai/files`;
+  const singlePath = `chat/${project.id}/${randomUUID()}-single.txt`;
+  const singleBody = Buffer.from("FRONTIER R2 single upload integration test");
+  const singleUpload = await fetch(`${filesEndpoint}?operation=single&pathname=${encodeURIComponent(singlePath)}&size=${singleBody.byteLength}`, {
+    method: "POST",
+    headers: { Origin: origin, Cookie: cookie, "Content-Type": "text/plain" },
+    body: singleBody,
+  });
+  ensure(singleUpload.ok, `R2 single upload failed: ${singleUpload.status}`);
+  const singleDelete = await fetch(filesEndpoint, {
+    method: "DELETE",
+    headers: headers(cookie),
+    body: JSON.stringify({ pathname: singlePath, name: "single.txt" }),
+  });
+  ensure(singleDelete.ok, "R2 single upload cleanup failed");
+
+  const multipartPath = `chat/${project.id}/${randomUUID()}-multipart.bin`;
+  const multipartInit = await fetch(filesEndpoint, {
+    method: "POST",
+    headers: headers(cookie),
+    body: JSON.stringify({ operation: "init", pathname: multipartPath, contentType: "application/octet-stream", size: 6 * 1024 * 1024 }),
+  });
+  ensure(multipartInit.ok, `R2 multipart initialization failed: ${multipartInit.status}`);
+  const { uploadId } = await json(multipartInit);
+  ensure(typeof uploadId === "string" && uploadId.length > 0, "R2 multipart initialization returned no upload ID");
+  const multipartPart = await fetch(`${filesEndpoint}?operation=part&pathname=${encodeURIComponent(multipartPath)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=1&size=${6 * 1024 * 1024}`, {
+    method: "POST",
+    headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/octet-stream" },
+    body: Buffer.alloc(6 * 1024 * 1024, 0x46),
+  });
+  ensure(multipartPart.ok, `R2 multipart part upload failed: ${multipartPart.status}`);
+  const { part } = await json(multipartPart);
+  ensure(part?.partNumber === 1 && typeof part.etag === "string", "R2 multipart part metadata is invalid");
+  const multipartComplete = await fetch(filesEndpoint, {
+    method: "POST",
+    headers: headers(cookie),
+    body: JSON.stringify({ operation: "complete", pathname: multipartPath, uploadId, parts: [part] }),
+  });
+  ensure(multipartComplete.ok, `R2 multipart completion failed: ${multipartComplete.status}`);
+  const multipartDelete = await fetch(filesEndpoint, {
+    method: "DELETE",
+    headers: headers(cookie),
+    body: JSON.stringify({ pathname: multipartPath, name: "multipart.bin" }),
+  });
+  ensure(multipartDelete.ok, "R2 multipart upload cleanup failed");
+
   const crossOrigin = await fetch(`${origin}/api/projects`, {
     method: "POST",
     headers: { ...headers(cookie), Origin: "https://attacker.invalid" },
