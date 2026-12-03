@@ -1,2 +1,5 @@
-import StandaloneCopilot from "@/components/StandaloneCopilot";
-export default function CopilotPage() { return <StandaloneCopilot />; }
+import CopilotHome from "@/components/CopilotHome";
+
+export default function CopilotPage() {
+  return <CopilotHome />;
+}

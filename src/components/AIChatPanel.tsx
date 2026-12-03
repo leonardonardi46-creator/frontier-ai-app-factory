@@ -58,6 +58,7 @@ export function AIChatPanel({
   providerError,
   onAppGenerated,
   onClose,
+  initialPrompt = "",
 }: {
   projectId: string;
   currentCode: string;
@@ -67,9 +68,11 @@ export function AIChatPanel({
   providerError: string;
   onAppGenerated: (code: string) => Promise<void>;
   onClose: () => void;
+  initialPrompt?: string;
 }) {
   const [mode, setMode] = useState<ChatMode>("build");
-  const [inputs, setInputs] = useState<Record<ChatMode, string>>({ build: "", chat: "" });
+  const [inputs, setInputs] = useState<Record<ChatMode, string>>({ build: initialPrompt, chat: "" });
+
   const [buildMessages, setBuildMessages] = useState<Message[]>([
     { id: "build-welcome", role: "assistant", content: "Descrivi l'app da creare o la modifica da fare. La chat aggiorna il codice e apre l'anteprima." },
   ]);

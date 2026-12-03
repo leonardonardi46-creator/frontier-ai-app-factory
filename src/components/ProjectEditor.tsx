@@ -144,6 +144,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   const [newRequirement, setNewRequirement] = useState("");
   const [showGitHub, setShowGitHub] = useState(false);
   const [showAI, setShowAI] = useState(false);
+  const [initialBuildPrompt, setInitialBuildPrompt] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const loadProject = useCallback(async () => {
@@ -153,6 +154,18 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
     setCode(content);
     setSavedCode(result.project.currentCode);
   }, [projectId]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const prompt = params.get("prompt");
+    if (params.get("ai") === "build") {
+      window.requestAnimationFrame(() => {
+        setShowAI(true);
+        if (prompt) setInitialBuildPrompt(prompt.slice(0, 8000));
+      });
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -386,6 +399,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
               providerError={providerError}
               onAppGenerated={handleAppGenerated}
               onClose={() => setShowAI(false)}
+              initialPrompt={initialBuildPrompt}
             />
           </div>
 
