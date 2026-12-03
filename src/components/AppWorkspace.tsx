@@ -57,12 +57,6 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [openProjectMenuId, setOpenProjectMenuId] = useState<string | null>(null);
-
-  function openProjectAction(projectId: string, action: "rename" | "delete" | "github") {
-    setOpenProjectMenuId(null);
-    router.push(`/projects/${projectId}?action=${action}`);
-  }
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
@@ -199,6 +193,12 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState("");
+  const [openProjectMenuId, setOpenProjectMenuId] = useState<string | null>(null);
+
+  function openProjectAction(projectId: string, action: "rename" | "delete" | "github") {
+    setOpenProjectMenuId(null);
+    router.push(`/projects/${projectId}?action=${action}`);
+  }
 
   useEffect(() => {
     request<{ projects: Project[] }>("/api/projects")
