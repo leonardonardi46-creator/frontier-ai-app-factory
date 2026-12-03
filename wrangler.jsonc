@@ -26,5 +26,12 @@
       "id": "8f3435be58f040b9b2969e8892822e00",
       "remote": true
     }
+  ],
+  // Dedicated private object storage for FRONTIER project attachments.
+  "r2_buckets": [
+    {
+      "binding": "FRONTIER_FILES",
+      "bucket_name": "frontier-ai-app-factory-files"
+    }
   ]
 }
