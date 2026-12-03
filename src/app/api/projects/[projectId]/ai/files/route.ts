@@ -46,7 +46,9 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     if (operation === "single") {
       const pathname = url.searchParams.get("pathname") || "";
+      const size = Number(url.searchParams.get("size"));
       if (!validPathname(pathname, projectId)) return forbidden();
+      if (!Number.isSafeInteger(size) || size < 0 || size > MAX_UPLOAD_SIZE || size > SINGLE_UPLOAD_LIMIT) return jsonError("File exceeds the upload limit", 413);
       const contentType = request.headers.get("content-type") || "application/octet-stream";
       if (!request.body) return jsonError("Upload body is empty");
       await bucket.put(pathname, request.body, { httpMetadata: { contentType } });
@@ -56,8 +58,9 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (operation === "part") {
       const pathname = url.searchParams.get("pathname") || "";
       const uploadId = url.searchParams.get("uploadId") || "";
+      const totalSize = Number(url.searchParams.get("size"));
       const partNumber = Number(url.searchParams.get("partNumber"));
-      if (!validPathname(pathname, projectId) || !uploadId || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > MAX_PARTS) {
+      if (!validPathname(pathname, projectId) || !uploadId || !Number.isSafeInteger(totalSize) || totalSize <= SINGLE_UPLOAD_LIMIT || totalSize > MAX_UPLOAD_SIZE || Math.ceil(totalSize / MULTIPART_CHUNK_SIZE) > MAX_PARTS || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > MAX_PARTS) {
         return jsonError("Invalid multipart upload part");
       }
       if (!request.body) return jsonError("Upload part body is empty");
@@ -69,6 +72,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       operation?: string;
       pathname?: string;
       contentType?: string;
+      size?: number;
       uploadId?: string;
       parts?: R2UploadedPart[];
     };
@@ -76,6 +80,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!validPathname(pathname, projectId)) return forbidden();
 
     if (body.operation === "init") {
+      if (!Number.isSafeInteger(body.size) || (body.size ?? 0) <= SINGLE_UPLOAD_LIMIT || (body.size ?? 0) > MAX_UPLOAD_SIZE || Math.ceil((body.size ?? 0) / MULTIPART_CHUNK_SIZE) > MAX_PARTS) return jsonError("File exceeds the multipart upload limit", 413);
       const contentType = body.contentType || "application/octet-stream";
       const upload = await bucket.createMultipartUpload(pathname, {
         httpMetadata: { contentType },
