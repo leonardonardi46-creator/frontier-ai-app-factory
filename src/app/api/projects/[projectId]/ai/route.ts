@@ -76,34 +76,48 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (code.length > 500_000) {
       return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
     }
-    try {
-      validatePreviewSource(code);
-    } catch (error) {
-      if (!(error instanceof PreviewCompileError)) throw error;
-      code = await provider.generate({
-        ...generationInput,
-        instruction: [
-          "Repair the complete React component below so it compiles as self-contained TSX.",
-          "Preserve the user's requested features. Do not add package imports.",
-          `Original request: ${input.instruction}`,
-          `Compiler errors:\n${error.message}`,
-        ].join("\n\n"),
-        currentCode: code,
-      });
-      if (code.length > 500_000) {
-        return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
-      }
+
+    let validationError: PreviewCompileError | null = null;
+    const maxRepairAttempts = 2;
+    for (let attempt = 0; attempt <= maxRepairAttempts; attempt += 1) {
       try {
         validatePreviewSource(code);
-      } catch (repairError) {
-        if (repairError instanceof PreviewCompileError) {
-          return NextResponse.json(
-            { error: `The generated app still has compile errors: ${repairError.message}` },
-            { status: 422 },
-          );
+        validationError = null;
+        break;
+      } catch (error) {
+        if (!(error instanceof PreviewCompileError)) throw error;
+        validationError = error;
+        if (attempt === maxRepairAttempts) break;
+
+        code = await provider.generate({
+          ...generationInput,
+          instruction: [
+            "The previous answer was rejected by the TSX compiler. Repair it now.",
+            "Return ONLY one complete, valid TSX source file. Do not use Markdown fences, explanations, imports, require(), dynamic imports, or external packages.",
+            "The file MUST contain exactly one default-exported React component. Use only React globals, standard HTML elements, inline styles, and browser APIs.",
+            "Keep every requested feature. Prefer simple, valid JSX over complex syntax. Close every tag and every brace.",
+            `Original user request:\\n${input.instruction}`,
+            `Compiler diagnostic:\\n${error.message}`,
+            `Previous rejected source:\\n${code}`,
+          ].join("\\n\\n"),
+          currentCode: code,
+          history: [],
+        });
+        if (code.length > 500_000) {
+          return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
         }
-        throw repairError;
       }
+    }
+
+    if (validationError) {
+      return NextResponse.json(
+        {
+          error: `L'AI ha generato codice non valido anche dopo ${maxRepairAttempts} tentativi di correzione. Il progetto precedente è stato conservato. Errore: ${validationError.message}`,
+          stage: "compile",
+          repairAttempts: maxRepairAttempts,
+        },
+        { status: 422 },
+      );
     }
     const updatedProject = await saveCodeWithCheckpoint(project.id, `AI update (${providerName})`, code);
     return NextResponse.json({ project: updatedProject, code, provider: providerName });
