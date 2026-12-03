@@ -5,6 +5,7 @@ import { AIProviderError, NvidiaProvider, type NvidiaMessage } from "@/lib/ai/pr
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { aiChatSchema } from "@/lib/schemas";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
@@ -20,6 +21,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       select: { id: true },
     });
     if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    const limited = await enforceRateLimit(request, "ai-chat", 30, 10 * 60, user.id);
+    if (limited) return limited;
     if (!process.env.NVIDIA_API_KEY) {
       return NextResponse.json({ error: "NVIDIA_API_KEY is not configured" }, { status: 503 });
     }
