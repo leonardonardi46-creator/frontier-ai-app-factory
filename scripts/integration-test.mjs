@@ -87,6 +87,15 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   ensure(created.status === 201, `project creation failed: ${created.status}`);
   const project = (await json(created)).project;
 
+  const renamedProject = await fetch(`${origin}/api/projects/${project.id}`, {
+    method: "PATCH",
+    headers: headers(cookie),
+    body: JSON.stringify({ name: "Integration Project Renamed" }),
+  });
+  ensure(renamedProject.ok && (await json(renamedProject)).project.name === "Integration Project Renamed", "project rename failed");
+  const renamedProjectRead = await fetch(`${origin}/api/projects/${project.id}`, { headers: headers(cookie) });
+  ensure((await json(renamedProjectRead)).project.name === "Integration Project Renamed", "renamed project name was not persisted");
+
   // This suite always runs against a disposable local Cloudflare workerd instance with D1 and R2 bindings.
   {
     const filesEndpoint = `${origin}/api/projects/${project.id}/ai/files`;
