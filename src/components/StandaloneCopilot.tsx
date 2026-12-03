@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Bot, Menu, MessageSquarePlus, Plus, Settings2, Sparkles, Trash2, UserRound } from "lucide-react";
 
-type Turn = { role: "user" | "assistant"; content: string };
+type SavedAttachment = { pathname: string; name: string; size?: number; contentType?: string };
+type Turn = { role: "user" | "assistant"; content: string; mode?: "build" | "chat"; attachments?: SavedAttachment[] };
 type Thread = { id: string; title: string; updatedAt: number; messages: Turn[] };
 const STORAGE_KEY = "frontier-copilot-threads-v1";
 const starterPrompts = ["Aiutami a progettare una nuova applicazione", "Analizza e migliora questo codice", "Spiegami un argomento complesso in modo semplice", "Pianifica un progetto passo dopo passo"];
@@ -43,7 +44,7 @@ export default function StandaloneCopilot({ embedded = false }: { embedded?: boo
       } else if (restored.length) {
         setThreads(restored); setActiveId(restored[0].id);
         await Promise.all(restored.map((thread) => fetch("/api/ai/conversations", {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: thread.id, title: thread.title, messages: thread.messages.slice(-40).map(({ role, content }) => ({ role, content })) }),
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: thread.id, title: thread.title, messages: thread.messages.slice(-80).map(({ role, content, mode, attachments }) => ({ role, content, mode, attachments })) }),
         })));
       } else {
         const first = newThread(); setThreads([first]); setActiveId(first.id);
@@ -103,7 +104,7 @@ export default function StandaloneCopilot({ embedded = false }: { embedded?: boo
   async function send(text = input) {
     const content = text.trim();
     if (!content || busy || !active) return;
-    const history = [...active.messages, { role: "user" as const, content }];
+    const history = [...active.messages, { role: "user" as const, content, mode: "chat" as const, attachments: [] }];
     const title = active.messages.length ? active.title : content.slice(0, 48);
     const pendingThread = { ...active, title, messages: history, updatedAt: timestampNow() };
     setThreads((current) => current.map((thread) => thread.id === active.id ? pendingThread : thread));
@@ -114,7 +115,7 @@ export default function StandaloneCopilot({ embedded = false }: { embedded?: boo
       setError(reason instanceof Error ? reason.message : "La cronologia non è stata salvata sul server.");
     }
     try {
-      const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-20), model: model || undefined }) });
+      const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-20).map(({ role, content }) => ({ role, content })), model: model || undefined }) });
       const result = await response.json() as { message?: string; error?: string };
       if (!response.ok || !result.message) throw new Error(result.error || `Richiesta non riuscita (${response.status})`);
       const completedThread = { ...pendingThread, messages: [...history, { role: "assistant" as const, content: result.message }], updatedAt: timestampNow() };
