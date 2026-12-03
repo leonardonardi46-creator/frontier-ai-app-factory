@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Boxes,
+  GitBranch,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
   Check,
   ChevronRight,
   CircleHelp,
@@ -53,6 +57,12 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) => void
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [openProjectMenuId, setOpenProjectMenuId] = useState<string | null>(null);
+
+  function openProjectAction(projectId: string, action: "rename" | "delete" | "github") {
+    setOpenProjectMenuId(null);
+    router.push(`/projects/${projectId}?action=${action}`);
+  }
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
@@ -235,12 +245,23 @@ function Dashboard({ user, onSignOut, authError }: { user: User; onSignOut: () =
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
                 {projects.map((project, index) => (
-                  <Link key={project.id} href={`/projects/${project.id}`} className="group rounded-2xl border border-[#263650] bg-[#101a2d] p-5 transition hover:-translate-y-0.5 hover:border-[#cbd8cd] hover:shadow-[0_8px_24px_rgba(27,52,39,.06)]">
-                    <div className="flex items-start justify-between"><div className={`grid h-10 w-10 place-items-center rounded-xl ${index % 2 ? "bg-[#292044] text-[#c4b5fd]" : "bg-[#142b43] text-[#62dce8]"}`}><Boxes size={17} /></div><ArrowUpRight size={16} className="text-[#aab3ad] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#62dce8]" /></div>
-                    <h3 className="mt-5 truncate text-base font-semibold tracking-[-.02em]">{project.name}</h3>
-                    <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-[#91a5c2]">{project.description || "No project brief yet."}</p>
-                    <div className="mt-4 flex items-center gap-3 border-t border-[#263650] pt-3 text-[11px] text-[#91a5c2]"><span>{project._count.requirements} requirements</span><span className="h-1 w-1 rounded-full bg-[#c4ccc6]" /><span>{project._count.checkpoints} checkpoints</span><span className="ml-auto">{new Date(project.updatedAt).toLocaleDateString()}</span></div>
-                  </Link>
+                  <article key={project.id} className="relative rounded-2xl border border-[#263650] bg-[#101a2d] transition hover:-translate-y-0.5 hover:border-[#536b83] hover:shadow-[0_8px_24px_rgba(27,52,39,.12)]">
+                    <Link href={`/projects/${project.id}`} className="group block p-5">
+                      <div className="flex items-start justify-between pr-10"><div className={`grid h-10 w-10 place-items-center rounded-xl ${index % 2 ? "bg-[#292044] text-[#c4b5fd]" : "bg-[#142b43] text-[#62dce8]"}`}><Boxes size={17} /></div><ArrowUpRight size={16} className="text-[#aab3ad] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#62dce8]" /></div>
+                      <h3 className="mt-5 truncate text-base font-semibold tracking-[-.02em]">{project.name}</h3>
+                      <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-[#91a5c2]">{project.description || "No project brief yet."}</p>
+                      <div className="mt-4 flex items-center gap-3 border-t border-[#263650] pt-3 text-[11px] text-[#91a5c2]"><span>{project._count.requirements} requirements</span><span className="h-1 w-1 rounded-full bg-[#c4ccc6]" /><span>{project._count.checkpoints} checkpoints</span><span className="ml-auto">{new Date(project.updatedAt).toLocaleDateString()}</span></div>
+                    </Link>
+                    <div className="absolute right-3 top-3">
+                      <button type="button" aria-label={`Actions for ${project.name}`} aria-expanded={openProjectMenuId === project.id} onClick={() => setOpenProjectMenuId((current) => current === project.id ? null : project.id)} className="rounded-lg p-2 text-[#91a5c2] hover:bg-[#263650] hover:text-[#e8f4ff]"><MoreHorizontal size={18} /></button>
+                      {openProjectMenuId === project.id && <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-52 rounded-xl border border-[#344560] bg-[#101a2d] p-1.5 shadow-2xl">
+                        <button type="button" role="menuitem" onClick={() => openProjectAction(project.id, "rename")} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-[#d7e8ff] hover:bg-[#15223a]"><Pencil size={14} /> Rename project</button>
+                        <button type="button" role="menuitem" onClick={() => openProjectAction(project.id, "github")} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-[#d7e8ff] hover:bg-[#15223a]"><GitBranch size={14} /> Publish to GitHub</button>
+                        <div className="my-1 border-t border-[#263650]" />
+                        <button type="button" role="menuitem" onClick={() => openProjectAction(project.id, "delete")} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-red-400 hover:bg-red-500/10"><Trash2 size={14} /> Delete project</button>
+                      </div>}
+                    </div>
+                  </article>
                 ))}
               </div>
             )}
