@@ -49,6 +49,14 @@ function safeFilename(name: string) {
   return name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-180) || "attachment";
 }
 
+function createMessageId() {
+  return crypto.randomUUID();
+}
+
+function messageTimestamp() {
+  return Date.now();
+}
+
 const R2_SINGLE_LIMIT = 64 * 1024 * 1024;
 const R2_PART_SIZE = 64 * 1024 * 1024;
 
@@ -265,7 +273,7 @@ export function AIChatPanel({
   }
 
   function startNewConversation() {
-    const id = crypto.randomUUID(); conversationIdRef.current = id; setConversationId(id);
+    const id = createMessageId(); conversationIdRef.current = id; setConversationId(id);
     setBuildMessages([{ id: "build-welcome", role: "assistant", content: "Descrivi l'app da creare o la modifica da fare. La chat aggiorna il codice e apre l'anteprima.", mode: "build" }]);
     setChatMessages([{ id: "chat-welcome", role: "assistant", content: "Ciao! Puoi farmi domande, allegare file o chiedermi di generare un'immagine.", mode: "chat" }]);
     setPendingFiles({ build: [], chat: [] }); setInputs({ build: "", chat: "" }); setError("");
@@ -291,7 +299,7 @@ export function AIChatPanel({
       setUploading(file.name);
       setUploadProgress(0);
       try {
-        const pathname = `chat/${projectId}/${crypto.randomUUID()}-${safeFilename(file.name)}`;
+        const pathname = `chat/${projectId}/${createMessageId()}-${safeFilename(file.name)}`;
         const blob = await uploadToR2(projectId, pathname, file, setUploadProgress);
         const uploaded: Attachment = {
           pathname: blob.pathname,
@@ -334,14 +342,14 @@ export function AIChatPanel({
     const content = (promptOverride ?? inputs[target]).trim();
     if (!content || busy || uploading) return;
     const files = pendingFiles[target];
-    const userMessage: Message = { id: crypto.randomUUID(), role: "user", content, mode: target, createdAt: Date.now(), attachments: files };
+    const userMessage: Message = { id: createMessageId(), role: "user", content, mode: target, createdAt: messageTimestamp(), attachments: files };
     const previousMessages = [...buildMessages, ...chatMessages]
       .filter((message) => message.id !== "build-welcome" && message.id !== "chat-welcome")
       .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
     const nextBuildMessages = target === "build" ? [...buildMessages.filter((message) => message.id !== "build-welcome"), userMessage] : buildMessages.filter((message) => message.id !== "build-welcome");
     const nextChatMessages = target === "chat" ? [...chatMessages.filter((message) => message.id !== "chat-welcome"), userMessage] : chatMessages.filter((message) => message.id !== "chat-welcome");
     updateMessages(target, () => target === "build" ? nextBuildMessages : nextChatMessages);
-    const activeId = conversationIdRef.current || crypto.randomUUID(); conversationIdRef.current = activeId; setConversationId(activeId);
+    const activeId = conversationIdRef.current || createMessageId(); conversationIdRef.current = activeId; setConversationId(activeId);
     await persistConversation(nextBuildMessages, nextChatMessages, activeId).catch(() => undefined);
     setInputs((previous) => ({ ...previous, [target]: "" }));
     setPendingFiles((previous) => ({ ...previous, [target]: [] }));
@@ -365,7 +373,7 @@ export function AIChatPanel({
           }),
         });
         await onAppGenerated(result.code);
-        const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: "Codice dell'app aggiornato. Controlla l'anteprima per verificare il risultato.", mode: target, createdAt: Date.now() };
+        const assistantMessage: Message = { id: createMessageId(), role: "assistant", content: "Codice dell'app aggiornato. Controlla l'anteprima per verificare il risultato.", mode: target, createdAt: messageTimestamp() };
         const completedBuild = target === "build" ? [...nextBuildMessages, assistantMessage] : nextBuildMessages;
         const completedChat = target === "chat" ? [...nextChatMessages, assistantMessage] : nextChatMessages;
         updateMessages(target, () => target === "build" ? completedBuild : completedChat);
@@ -384,7 +392,7 @@ export function AIChatPanel({
             attachments: files.map(({ pathname, name }) => ({ pathname, name })),
           }),
         });
-        const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: result.message, mode: target, createdAt: Date.now() };
+        const assistantMessage: Message = { id: createMessageId(), role: "assistant", content: result.message, mode: target, createdAt: messageTimestamp() };
         const completedChat = [...nextChatMessages, assistantMessage];
         updateMessages(target, () => completedChat);
         await persistConversation(nextBuildMessages, completedChat, activeId);
@@ -423,11 +431,11 @@ export function AIChatPanel({
     const prompt = inputs[mode].trim();
     if (!prompt || busy || uploading || !nvidiaConfigured) return;
     const target = mode;
-    const userMessage: Message = { id: crypto.randomUUID(), role: "user", content: `Genera un'immagine: ${prompt}`, mode: target, createdAt: Date.now() };
+    const userMessage: Message = { id: createMessageId(), role: "user", content: `Genera un'immagine: ${prompt}`, mode: target, createdAt: messageTimestamp() };
     const nextBuildMessages = target === "build" ? [...buildMessages.filter((message) => message.id !== "build-welcome"), userMessage] : buildMessages.filter((message) => message.id !== "build-welcome");
     const nextChatMessages = target === "chat" ? [...chatMessages.filter((message) => message.id !== "chat-welcome"), userMessage] : chatMessages.filter((message) => message.id !== "chat-welcome");
     updateMessages(target, () => target === "build" ? nextBuildMessages : nextChatMessages);
-    const activeId = conversationIdRef.current || crypto.randomUUID(); conversationIdRef.current = activeId; setConversationId(activeId);
+    const activeId = conversationIdRef.current || createMessageId(); conversationIdRef.current = activeId; setConversationId(activeId);
     await persistConversation(nextBuildMessages, nextChatMessages, activeId).catch(() => undefined);
     setInputs((previous) => ({ ...previous, [target]: "" }));
     setBusy(true);
@@ -437,7 +445,7 @@ export function AIChatPanel({
         method: "POST",
         body: JSON.stringify({ prompt, model: selectedModels.image || undefined }),
       });
-      const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: "Ecco l'immagine generata da NVIDIA.", mode: target, createdAt: Date.now(), image: result.image };
+      const assistantMessage: Message = { id: createMessageId(), role: "assistant", content: "Ecco l'immagine generata da NVIDIA.", mode: target, createdAt: messageTimestamp(), image: result.image };
       const completedBuild = target === "build" ? [...nextBuildMessages, assistantMessage] : nextBuildMessages;
       const completedChat = target === "chat" ? [...nextChatMessages, assistantMessage] : nextChatMessages;
       updateMessages(target, () => target === "build" ? completedBuild : completedChat);
