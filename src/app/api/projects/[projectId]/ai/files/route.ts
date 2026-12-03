@@ -30,6 +30,17 @@ function jsonError(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
+function limitUploadStream(stream: ReadableStream<Uint8Array>, maximumBytes: number) {
+  let received = 0;
+  return stream.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      received += chunk.byteLength;
+      if (received > maximumBytes) throw new Error("Upload part exceeds the permitted size");
+      controller.enqueue(chunk);
+    },
+  }));
+}
+
 export async function POST(request: Request, { params }: RouteContext) {
   if (!isSameOrigin(request)) return forbidden();
   const user = await getCurrentUser();
@@ -51,7 +62,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       if (!Number.isSafeInteger(size) || size < 0 || size > MAX_UPLOAD_SIZE || size > SINGLE_UPLOAD_LIMIT) return jsonError("File exceeds the upload limit", 413);
       const contentType = request.headers.get("content-type") || "application/octet-stream";
       if (!request.body) return jsonError("Upload body is empty");
-      await bucket.put(pathname, request.body, { httpMetadata: { contentType } });
+      await bucket.put(pathname, limitUploadStream(request.body, SINGLE_UPLOAD_LIMIT), { httpMetadata: { contentType } });
       return NextResponse.json({ pathname });
     }
 
@@ -60,11 +71,11 @@ export async function POST(request: Request, { params }: RouteContext) {
       const uploadId = url.searchParams.get("uploadId") || "";
       const totalSize = Number(url.searchParams.get("size"));
       const partNumber = Number(url.searchParams.get("partNumber"));
-      if (!validPathname(pathname, projectId) || !uploadId || !Number.isSafeInteger(totalSize) || totalSize <= SINGLE_UPLOAD_LIMIT || totalSize > MAX_UPLOAD_SIZE || Math.ceil(totalSize / MULTIPART_CHUNK_SIZE) > MAX_PARTS || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > MAX_PARTS) {
+      if (!validPathname(pathname, projectId) || !uploadId || !Number.isSafeInteger(totalSize) || totalSize <= SINGLE_UPLOAD_LIMIT || totalSize > MAX_UPLOAD_SIZE || Math.ceil(totalSize / MULTIPART_CHUNK_SIZE) > MAX_PARTS || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > MAX_PARTS || partNumber > Math.ceil(totalSize / MULTIPART_CHUNK_SIZE)) {
         return jsonError("Invalid multipart upload part");
       }
       if (!request.body) return jsonError("Upload part body is empty");
-      const part = await bucket.resumeMultipartUpload(pathname, uploadId).uploadPart(partNumber, request.body);
+      const part = await bucket.resumeMultipartUpload(pathname, uploadId).uploadPart(partNumber, limitUploadStream(request.body, MULTIPART_CHUNK_SIZE));
       return NextResponse.json({ part });
     }
 
