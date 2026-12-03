@@ -1,5 +1,5 @@
 import "server-only";
-import { get } from "@vercel/blob";
+import { getFrontierFilesBucket } from "@/lib/r2";
 
 export type AttachmentReference = {
   pathname: string;
@@ -79,26 +79,26 @@ async function extractPdfText(bytes: Buffer) {
 }
 
 export async function loadAttachments(projectId: string, attachments: AttachmentReference[]): Promise<LoadedAttachments> {
+  const bucket = getFrontierFilesBucket();
   const context: string[] = [];
   const images: AttachmentImage[] = [];
   let totalImageBytes = 0;
   for (const attachment of attachments) {
-    if (!attachment.pathname.startsWith(`chat/${projectId}/`)) {
+    if (!attachment.pathname.startsWith(`chat/${projectId}/`) || attachment.pathname.includes("..")) {
       throw new Error("An attachment does not belong to this project");
     }
-    const result = await get(attachment.pathname, { access: "private" });
-    if (!result || result.statusCode !== 200 || !result.stream) {
-      throw new Error(`Unable to retrieve attachment: ${attachment.name}`);
-    }
+    const result = await bucket.get(attachment.pathname);
+    if (!result) throw new Error(`Unable to retrieve attachment: ${attachment.name}`);
 
-    const { contentType, size } = result.blob;
+    const contentType = result.httpMetadata?.contentType || "application/octet-stream";
+    const { size } = result;
     const header = `File: ${attachment.name} (${contentType}, ${size} bytes)`;
     if (imageMimeTypes.has(contentType)) {
       if (size > IMAGE_LIMIT_BYTES || totalImageBytes + size > TOTAL_IMAGE_LIMIT_BYTES) {
         context.push(`${header}\nImage is attached but was omitted from the model request (4 MiB per-image and 8 MiB total image limits).`);
-        await result.stream.cancel();
+        await result.body.cancel();
       } else {
-        const { bytes } = await readPrefix(result.stream, IMAGE_LIMIT_BYTES, size);
+        const { bytes } = await readPrefix(result.body, IMAGE_LIMIT_BYTES, size);
         images.push({ mimeType: contentType, base64: bytes.toString("base64") });
         totalImageBytes += size;
         context.push(`${header}\nImage included with the message.`);
@@ -109,24 +109,24 @@ export async function loadAttachments(projectId: string, attachments: Attachment
     if (contentType === "application/pdf" || attachment.name.toLowerCase().endsWith(".pdf")) {
       if (size > PDF_LIMIT_BYTES) {
         context.push(`${header}\nPDF is attached but too large for text extraction (10 MiB limit).`);
-        await result.stream.cancel();
+        await result.body.cancel();
         continue;
       }
-      const { bytes } = await readPrefix(result.stream, PDF_LIMIT_BYTES, size);
+      const { bytes } = await readPrefix(result.body, PDF_LIMIT_BYTES, size);
       const text = await extractPdfText(bytes);
       context.push(`${header}\nExtracted PDF text${text.length >= TEXT_LIMIT_CHARS ? " (truncated)" : ""}:\n${text || "(No extractable text; scanned pages may require OCR.)"}`);
       continue;
     }
 
     if (isTextFile(attachment.name, contentType)) {
-      const { bytes, truncated } = await readPrefix(result.stream, TEXT_LIMIT_BYTES, size);
+      const { bytes, truncated } = await readPrefix(result.body, TEXT_LIMIT_BYTES, size);
       const text = new TextDecoder().decode(bytes).slice(0, TEXT_LIMIT_CHARS);
       context.push(`${header}\nExtracted text${truncated || text.length >= TEXT_LIMIT_CHARS ? " (truncated)" : ""}:\n${text}`);
       continue;
     }
 
     context.push(`${header}\nFile is attached, but this file format is not supported for content extraction.`);
-    await result.stream.cancel();
+    await result.body.cancel();
   }
   return { context: context.join("\n\n"), images };
 }
