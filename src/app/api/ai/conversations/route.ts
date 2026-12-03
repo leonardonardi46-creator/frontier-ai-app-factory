@@ -31,7 +31,7 @@ export async function GET() {
     take: 40,
     select: {
       id: true, title: true, createdAt: true, updatedAt: true,
-      messages: { orderBy: { sequence: "asc" }, select: { role: true, content: true, mode: true, attachments: true } },
+      messages: { orderBy: { sequence: "asc" }, select: { sequence: true, role: true, content: true, mode: true, attachments: true } },
     },
   });
   return NextResponse.json({ conversations });
