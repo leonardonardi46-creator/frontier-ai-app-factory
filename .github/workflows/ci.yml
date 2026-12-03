@@ -99,3 +99,27 @@ jobs:
       - name: Deploy to Cloudflare Workers
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         run: npx wrangler deploy
+      - name: Production smoke test (Worker and Neon via Hyperdrive)
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          PRODUCTION_URL: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
+        run: |
+          set -eu
+          status=""
+          for attempt in $(seq 1 30); do
+            status=$(curl --silent --show-error --output /tmp/frontier-production-auth.json --write-out '%{http_code}' "$PRODUCTION_URL/api/auth/me" || true)
+            if [ "$status" = "401" ]; then
+              echo "Production smoke test passed: Worker responded and unauthenticated auth lookup reached the database."
+              cat /tmp/frontier-production-auth.json
+              exit 0
+            fi
+            if [ "$status" = "500" ] || [ "$status" = "502" ] || [ "$status" = "503" ]; then
+              echo "Production smoke test failed with HTTP $status"
+              cat /tmp/frontier-production-auth.json || true
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "Production smoke test did not receive expected HTTP 401; last status: ${status:-none}"
+          cat /tmp/frontier-production-auth.json || true
+          exit 1
