@@ -49,7 +49,7 @@ The editor's AI panel has separate **Build app** and **AI chat** tabs. The build
 
 ### Private chat attachments
 
-Chat attachments are stored privately in the Cloudflare R2 bucket bound as `FRONTIER_FILES`. Small files use a streamed Worker upload; larger files use R2 multipart uploads through authenticated, project-scoped API routes. Objects are not publicly exposed. The Worker accesses R2 through its binding; no Vercel Blob account or token is used.
+Chat attachments are stored privately in the Cloudflare R2 bucket bound as `FRONTIER_FILES`. Small files use a streamed Worker upload; larger files use R2 multipart uploads through authenticated, project-scoped API routes. Objects are not publicly exposed. The Worker accesses R2 through its binding; no external Blob service or storage token is required.
 
 The app extracts text from text/code files and PDFs, and can send JPEG, PNG, or WebP images to the NVIDIA vision model. File uploads of other types are accepted but their contents are not interpreted. Scanned PDFs need OCR; images larger than 4 MiB each or 8 MiB total are stored but omitted from AI requests. NVIDIA also imposes its own context and request limits.
 
@@ -92,7 +92,7 @@ Runtime services:
 - Private Cloudflare R2 object storage through the `FRONTIER_FILES` binding.
 - NVIDIA NIM through the server-side `NVIDIA_API_KEY` Cloudflare Secret.
 
-Configure secrets in the Cloudflare Worker settings. Do not configure Vercel as a build, hosting, database, or file-storage dependency. R2 uploads are private and are only available through authenticated application routes.
+Configure secrets in the Cloudflare Worker settings. GitHub and Cloudflare provide the source, build, deployment, runtime, database connection, and file storage. R2 uploads are private and are only available through authenticated application routes.
 
 ## Release and other deployments
 
