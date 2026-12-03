@@ -63,10 +63,10 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
     const endpoint = index % 3 === 0 ? "/api/auth/me" : index % 3 === 1 ? "/api/projects" : "/api/ai/preferences";
     return fetch(`${origin}${endpoint}`, { headers: headers(cookie) });
   }));
-  ensure(concurrentChecks.every((response) => response.ok), "concurrent authenticated requests lost their Cloudflare D1 request context");
+  ensure(concurrentChecks.every((response) => response.ok), "concurrent authenticated requests lost their request-scoped PostgreSQL clients via Hyperdrive");
 
   const defaultPreferences = await fetch(`${origin}/api/ai/preferences`, { headers: headers(cookie) });
-  ensure(defaultPreferences.ok, "D1 AI preferences read failed");
+  ensure(defaultPreferences.ok, "PostgreSQL AI preferences read failed");
   const preferences = {
     models: { build: "nvidia/build-test", chat: "nvidia/chat-test", vision: "nvidia/vision-test", image: "nvidia/image-test" },
     pinnedModels: ["nvidia/build-test", "nvidia/chat-test"],
@@ -76,8 +76,8 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
     headers: headers(cookie),
     body: JSON.stringify(preferences),
   });
-  ensure(savedPreferences.ok, "D1 JSON preferences write failed");
-  ensure(JSON.stringify((await json(savedPreferences)).preferences) === JSON.stringify(preferences), "D1 JSON preferences were not preserved");
+  ensure(savedPreferences.ok, "PostgreSQL JSON preferences write failed");
+  ensure(JSON.stringify((await json(savedPreferences)).preferences) === JSON.stringify(preferences), "PostgreSQL JSON preferences were not preserved");
 
   const created = await fetch(`${origin}/api/projects`, {
     method: "POST",
@@ -298,5 +298,5 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   });
   ensure(throttledLogin.status === 429 && Number(throttledLogin.headers.get("retry-after")) > 0, "login rate limit must return HTTP 429 with Retry-After");
 
-  console.log("Cloudflare workerd integration test passed: D1 auth/CSRF/RBAC, CRUD, R2 single/multipart uploads, checkpoints, preview, ZIP, login/logout.");
+  console.log("Cloudflare workerd integration test passed: PostgreSQL/Hyperdrive auth/CSRF/RBAC, CRUD, R2 single/multipart uploads, checkpoints, preview, ZIP, login/logout.");
 
