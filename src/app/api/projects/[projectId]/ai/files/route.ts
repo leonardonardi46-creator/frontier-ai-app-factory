@@ -1,8 +1,4 @@
-import { del, issueSignedToken } from "@vercel/blob";
-import {
-  handleUploadPresigned,
-  type HandleUploadPresignedBody,
-} from "@vercel/blob/client";
+import { getFrontierFilesBucket, type R2UploadedPart } from "@/lib/r2";
 import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -10,13 +6,28 @@ import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { attachmentReferenceSchema } from "@/lib/schemas";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
-const MAX_BLOB_SIZE = 5 * 1024 ** 4;
+const SINGLE_UPLOAD_LIMIT = 64 * 1024 * 1024;
+const MULTIPART_CHUNK_SIZE = 64 * 1024 * 1024;
+const MAX_UPLOAD_SIZE = 600 * 1024 ** 3;
+const MAX_PARTS = 10_000;
 
 async function getOwnedProject(projectId: string, user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>) {
   return getDb().project.findFirst({
     where: { id: projectId, ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },
     select: { id: true },
   });
+}
+
+function validPathname(pathname: string, projectId: string) {
+  return pathname.startsWith(`chat/${projectId}/`)
+    && pathname.length <= 1024
+    && !pathname.includes("..")
+    && !pathname.includes("\\")
+    && !pathname.startsWith("/");
+}
+
+function jsonError(message: string, status = 400) {
+  return NextResponse.json({ error: message }, { status });
 }
 
 export async function POST(request: Request, { params }: RouteContext) {
@@ -29,35 +40,70 @@ export async function POST(request: Request, { params }: RouteContext) {
   }
 
   try {
-    const body = await request.json() as HandleUploadPresignedBody;
-    const result = await handleUploadPresigned({
-      body,
-      request,
-      getSignedToken: async (pathname, clientPayload) => {
-        let payload: { projectId?: string };
-        try {
-          payload = JSON.parse(clientPayload ?? "") as { projectId?: string };
-        } catch {
-          throw new Error("Invalid upload request");
-        }
-        if (payload.projectId !== projectId || !pathname.startsWith(`chat/${projectId}/`)) {
-          throw new Error("Upload is not authorized for this project");
-        }
-        const token = await issueSignedToken({
-          pathname,
-          operations: ["put"],
-          maximumSizeInBytes: MAX_BLOB_SIZE,
-        });
-        return {
-          token,
-          urlOptions: {
-            maximumSizeInBytes: MAX_BLOB_SIZE,
-            ttlDays: 30,
-          },
-        };
-      },
-    });
-    return NextResponse.json(result);
+    const url = new URL(request.url);
+    const operation = url.searchParams.get("operation");
+    const bucket = getFrontierFilesBucket();
+
+    if (operation === "single") {
+      const pathname = url.searchParams.get("pathname") || "";
+      if (!validPathname(pathname, projectId)) return forbidden();
+      const contentType = request.headers.get("content-type") || "application/octet-stream";
+      if (!request.body) return jsonError("Upload body is empty");
+      await bucket.put(pathname, request.body, { httpMetadata: { contentType } });
+      return NextResponse.json({ pathname });
+    }
+
+    if (operation === "part") {
+      const pathname = url.searchParams.get("pathname") || "";
+      const uploadId = url.searchParams.get("uploadId") || "";
+      const partNumber = Number(url.searchParams.get("partNumber"));
+      if (!validPathname(pathname, projectId) || !uploadId || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > MAX_PARTS) {
+        return jsonError("Invalid multipart upload part");
+      }
+      if (!request.body) return jsonError("Upload part body is empty");
+      const part = await bucket.resumeMultipartUpload(pathname, uploadId).uploadPart(partNumber, request.body);
+      return NextResponse.json({ part });
+    }
+
+    const body = await readJson(request) as {
+      operation?: string;
+      pathname?: string;
+      contentType?: string;
+      uploadId?: string;
+      parts?: R2UploadedPart[];
+    };
+    const pathname = body.pathname || "";
+    if (!validPathname(pathname, projectId)) return forbidden();
+
+    if (body.operation === "init") {
+      const contentType = body.contentType || "application/octet-stream";
+      const upload = await bucket.createMultipartUpload(pathname, {
+        httpMetadata: { contentType },
+      });
+      return NextResponse.json({ uploadId: upload.uploadId });
+    }
+
+    if (body.operation === "complete") {
+      if (!body.uploadId || !Array.isArray(body.parts) || body.parts.length < 1 || body.parts.length > MAX_PARTS) {
+        return jsonError("Invalid multipart completion request");
+      }
+      const parts = body.parts
+        .filter((part) => Number.isInteger(part.partNumber) && part.partNumber >= 1 && part.partNumber <= MAX_PARTS && typeof part.etag === "string")
+        .sort((a, b) => a.partNumber - b.partNumber);
+      if (parts.length !== body.parts.length || new Set(parts.map((part) => part.partNumber)).size !== parts.length) {
+        return jsonError("Invalid multipart part list");
+      }
+      await bucket.resumeMultipartUpload(pathname, body.uploadId).complete(parts);
+      return NextResponse.json({ pathname });
+    }
+
+    if (body.operation === "abort") {
+      if (!body.uploadId) return jsonError("Missing multipart upload ID");
+      await bucket.resumeMultipartUpload(pathname, body.uploadId).abort();
+      return NextResponse.json({ aborted: true });
+    }
+
+    return jsonError("Unknown upload operation");
   } catch (error) {
     return apiError(error);
   }
@@ -73,10 +119,8 @@ export async function DELETE(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
     const attachment = attachmentReferenceSchema.parse(await readJson(request));
-    if (!attachment.pathname.startsWith(`chat/${projectId}/`)) {
-      return forbidden();
-    }
-    await del(attachment.pathname);
+    if (!validPathname(attachment.pathname, projectId)) return forbidden();
+    await getFrontierFilesBucket().delete(attachment.pathname);
     return NextResponse.json({ deleted: true });
   } catch (error) {
     return apiError(error);
