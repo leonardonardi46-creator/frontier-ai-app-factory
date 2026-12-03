@@ -39,7 +39,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         role: "system",
         content: "You are a helpful general-purpose AI assistant. Answer clearly and accurately in the user's language. Use the conversation history. Be honest about uncertainty and about any attached files that could not be read.",
       },
-      ...input.messages.slice(0, -1),
+      ...input.messages.slice(0, -1).map(({ role, content }) => ({ role, content })),
       {
         role: "user",
         content: [
