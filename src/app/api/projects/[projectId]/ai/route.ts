@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
 import { loadAttachments } from "@/lib/ai/attachments";
 import { AIProviderError, createAIProvider, isOllamaAvailable } from "@/lib/ai/provider";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
+import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
-import { compilePreview, PreviewCompileError } from "@/lib/preview";
+import { validatePreviewSource, PreviewCompileError } from "@/lib/preview";
 import { generateSchema } from "@/lib/schemas";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
@@ -16,11 +18,13 @@ export async function POST(request: Request, { params }: RouteContext) {
   try {
     const { projectId } = await params;
     const input = generateSchema.parse(await readJson(request));
-    const project = await db.project.findFirst({
+    const project = await getDb().project.findFirst({
       where: { id: projectId, ...(hasRole(user.role, "ADMIN") ? {} : { userId: user.id }) },
       include: { requirements: { select: { title: true, details: true } } },
     });
     if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    const limited = await enforceRateLimit(request, "ai-generate", 10, 10 * 60, user.id);
+    if (limited) return limited;
 
     const providerName = input.provider ?? process.env.AI_PROVIDER ?? "nvidia";
     if (providerName !== "openai" && providerName !== "anthropic" && providerName !== "ollama" && providerName !== "nvidia") {
@@ -45,7 +49,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       );
     }
 
-    const userSettings = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
+    const userSettings = await getDb().user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
     const savedModels = (userSettings?.aiPreferences as { models?: { build?: string; vision?: string } } | null)?.models;
     const attachments = await loadAttachments(projectId, input.attachments);
     if (attachments.images.length && providerName !== "nvidia") {
@@ -70,7 +74,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
     }
     try {
-      await compilePreview(code);
+      validatePreviewSource(code);
     } catch (error) {
       if (!(error instanceof PreviewCompileError)) throw error;
       code = await provider.generate({
@@ -87,7 +91,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
       }
       try {
-        await compilePreview(code);
+        validatePreviewSource(code);
       } catch (repairError) {
         if (repairError instanceof PreviewCompileError) {
           return NextResponse.json(
@@ -98,16 +102,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         throw repairError;
       }
     }
-    const updatedProject = await db.$transaction(async (transaction) => {
-      const updated = await transaction.project.update({
-        where: { id: project.id },
-        data: { currentCode: code },
-      });
-      await transaction.checkpoint.create({
-        data: { projectId: project.id, label: `AI update (${providerName})`, code },
-      });
-      return updated;
-    });
+    const updatedProject = await saveCodeWithCheckpoint(project.id, `AI update (${providerName})`, code);
     return NextResponse.json({ project: updatedProject, code, provider: providerName });
   } catch (error) {
     if (error instanceof AIProviderError) {

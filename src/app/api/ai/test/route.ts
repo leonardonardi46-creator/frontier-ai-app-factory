@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
 import { readJson, forbidden, unauthorized } from "@/lib/http";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { z } from "zod";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 const inputSchema = z.object({
@@ -33,6 +34,8 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
   const user = await getCurrentUser();
   if (!user) return unauthorized();
+  const limited = await enforceRateLimit(request, "ai-test", 5, 10 * 60, user.id);
+  if (limited) return limited;
 
   const key = process.env.NVIDIA_API_KEY;
   if (!key) {
@@ -41,7 +44,7 @@ export async function POST(request: Request) {
 
   try {
     const input = inputSchema.parse(await readJson(request));
-    const saved = await db.user.findUnique({
+    const saved = await getDb().user.findUnique({
       where: { id: user.id },
       select: { aiPreferences: true },
     });

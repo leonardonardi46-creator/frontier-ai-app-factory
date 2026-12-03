@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { uploadPresigned } from "@vercel/blob/client";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bot,
@@ -47,6 +46,73 @@ function formatSize(bytes: number) {
 
 function safeFilename(name: string) {
   return name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-180) || "attachment";
+}
+
+const R2_SINGLE_LIMIT = 64 * 1024 * 1024;
+const R2_PART_SIZE = 64 * 1024 * 1024;
+
+async function uploadToR2(
+  projectId: string,
+  pathname: string,
+  file: File,
+  onProgress: (percentage: number) => void,
+) {
+  const endpoint = `/api/projects/${projectId}/ai/files`;
+  const contentType = file.type || "application/octet-stream";
+  const request = async <T,>(url: string, init: RequestInit) => {
+    const response = await fetch(url, init);
+    const data = await response.json().catch(() => ({})) as T & { error?: string };
+    if (!response.ok) throw new Error(data.error || `Upload failed (${response.status})`);
+    return data;
+  };
+
+  if (file.size <= R2_SINGLE_LIMIT) {
+    await request<{ pathname: string }>(`${endpoint}?operation=single&pathname=${encodeURIComponent(pathname)}&size=${file.size}`, {
+      method: "POST",
+      headers: { "Content-Type": contentType },
+      body: file,
+    });
+    onProgress(100);
+    return { pathname, contentType };
+  }
+
+  const { uploadId } = await request<{ uploadId: string }>(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "init", pathname, contentType, size: file.size }),
+  });
+  const parts: Array<{ partNumber: number; etag: string }> = [];
+  try {
+    const count = Math.ceil(file.size / R2_PART_SIZE);
+    for (let index = 0; index < count; index += 1) {
+      const partNumber = index + 1;
+      const start = index * R2_PART_SIZE;
+      const end = Math.min(file.size, start + R2_PART_SIZE);
+      const response = await request<{ part: { partNumber: number; etag: string } }>(
+        `${endpoint}?operation=part&pathname=${encodeURIComponent(pathname)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}&size=${file.size}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: file.slice(start, end),
+        },
+      );
+      parts.push(response.part);
+      onProgress(Math.round((end / file.size) * 100));
+    }
+    await request<{ pathname: string }>(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ operation: "complete", pathname, uploadId, parts }),
+    });
+    return { pathname, contentType };
+  } catch (error) {
+    await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ operation: "abort", pathname, uploadId }),
+    }).catch(() => undefined);
+    throw error;
+  }
 }
 
 export function AIChatPanel({
@@ -173,18 +239,12 @@ export function AIChatPanel({
       setUploadProgress(0);
       try {
         const pathname = `chat/${projectId}/${crypto.randomUUID()}-${safeFilename(file.name)}`;
-        const blob = await uploadPresigned(pathname, file, {
-          access: "private",
-          handleUploadUrl: `/api/projects/${projectId}/ai/files`,
-          clientPayload: JSON.stringify({ projectId }),
-          multipart: file.size > 5 * 1024 * 1024,
-          onUploadProgress: ({ percentage }) => setUploadProgress(Math.round(percentage)),
-        });
+        const blob = await uploadToR2(projectId, pathname, file, setUploadProgress);
         const uploaded: Attachment = {
           pathname: blob.pathname,
           name: file.name,
           size: file.size,
-          contentType: file.type || blob.contentType,
+          contentType: blob.contentType,
         };
         setPendingFiles((previous) => ({
           ...previous,
@@ -419,7 +479,7 @@ export function AIChatPanel({
         </button>
       </form>
       <p className="px-3 pb-2 text-center text-[9px] text-[#89938e] sm:px-5">
-        File privati su Vercel Blob (max 5 TB per file, eliminati dopo 30 giorni); testo/PDF e immagini supportate possono essere letti entro i limiti NVIDIA.
+        File privati su Cloudflare R2; testo/PDF e immagini supportate possono essere letti entro i limiti NVIDIA.
       </p>
     </section>
   );

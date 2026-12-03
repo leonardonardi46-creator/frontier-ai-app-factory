@@ -18,9 +18,8 @@ export function hasRole(role: string, required: "USER" | "ADMIN") {
 
 /**
  * Validate browser mutations against the origin actually serving this request.
- * Using APP_URL here is brittle on Vercel because a project can be reached through
- * more than one valid production alias. Comparing with request.url keeps the
- * same-origin/CSRF check strict without pinning it to a stale deployment hostname.
+ * Comparing with the origin serving the request keeps the same-origin/CSRF check
+ * strict without pinning the application to a stale deployment hostname.
  */
 export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin");

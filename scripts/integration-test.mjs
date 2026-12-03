@@ -1,55 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
-import { setTimeout as delay } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
-import { Pool } from "pg";
 import JSZip from "jszip";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const port = 31_000 + Math.floor(Math.random() * 20_000);
-const externalOrigin = process.env.TEST_BASE_URL ? new URL(process.env.TEST_BASE_URL).origin : null;
-const origin = externalOrigin || `http://127.0.0.1:${port}`;
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is required for integration tests");
-
-const pool = new Pool({ connectionString: databaseUrl });
-const server = externalOrigin ? null : spawn(
-    process.execPath,
-    [resolve(root, "node_modules/next/dist/bin/next"), "start", "-p", String(port), "-H", "127.0.0.1"],
-    {
-      cwd: root,
-      env: {
-        ...process.env,
-        APP_URL: origin,
-        AI_PROVIDER: "openai",
-        OPENAI_API_KEY: "",
-        ANTHROPIC_API_KEY: "",
-        NEXT_TELEMETRY_DISABLED: "1",
-        NODE_ENV: "production",
-      },
-      stdio: ["ignore", "ignore", "pipe"],
-    },
-  );
-let serverError = "";
-server?.stderr.setEncoding("utf8").on("data", (chunk) => { serverError = `${serverError}${chunk}`.slice(-4000); });
+const origin = process.env.TEST_BASE_URL ? new URL(process.env.TEST_BASE_URL).origin : null;
+if (!origin) throw new Error("TEST_BASE_URL must point to a running Cloudflare workerd test instance");
 
 const ensure = (condition, message) => {
   if (!condition) throw new Error(message);
 };
-
-async function waitForServer() {
-  if (!server) return;
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (server.exitCode !== null) throw new Error(`Next.js exited before startup: ${serverError}`);
-    try {
-      const response = await fetch(`${origin}/api/ai/providers`, { signal: AbortSignal.timeout(1000) });
-      if (response.ok) return;
-    } catch {}
-    await delay(500);
-  }
-  throw new Error(`Next.js did not become ready: ${serverError}`);
-}
 
 function headers(cookie) {
   return {
@@ -66,10 +23,7 @@ async function json(response) {
 const emails = [`integration-${randomUUID()}@example.test`, `integration-${randomUUID()}@example.test`];
 const password = "integration-test-password-2026";
 
-try {
-  await waitForServer();
-
-  const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
+const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   const manifest = await json(manifestResponse);
   ensure(manifest.display === "standalone" && manifest.icons.some((icon) => icon.sizes === "192x192"), "PWA manifest is incomplete");
   const iconResponse = await fetch(`${origin}/icon-192.png`);
@@ -87,7 +41,7 @@ try {
   const user = await json(registered);
   ensure(user.user.email === emails[0] && !("passwordHash" in user.user), "registration must return only safe user fields");
   const sessionCookie = registered.headers.getSetCookie()[0];
-  const secureCookieExpected = !externalOrigin || new URL(origin).protocol === "https:";
+  const secureCookieExpected = new URL(origin).protocol === "https:";
   ensure(
     /httponly/i.test(sessionCookie) &&
       /samesite=lax/i.test(sessionCookie) &&
@@ -97,6 +51,20 @@ try {
   const cookie = sessionCookie.split(";")[0];
   ensure(Boolean(cookie), "registration must issue a session cookie");
 
+  const defaultPreferences = await fetch(`${origin}/api/ai/preferences`, { headers: headers(cookie) });
+  ensure(defaultPreferences.ok, "D1 AI preferences read failed");
+  const preferences = {
+    models: { build: "nvidia/build-test", chat: "nvidia/chat-test", vision: "nvidia/vision-test", image: "nvidia/image-test" },
+    pinnedModels: ["nvidia/build-test", "nvidia/chat-test"],
+  };
+  const savedPreferences = await fetch(`${origin}/api/ai/preferences`, {
+    method: "PUT",
+    headers: headers(cookie),
+    body: JSON.stringify(preferences),
+  });
+  ensure(savedPreferences.ok, "D1 JSON preferences write failed");
+  ensure(JSON.stringify((await json(savedPreferences)).preferences) === JSON.stringify(preferences), "D1 JSON preferences were not preserved");
+
   const created = await fetch(`${origin}/api/projects`, {
     method: "POST",
     headers: headers(cookie),
@@ -104,6 +72,65 @@ try {
   });
   ensure(created.status === 201, `project creation failed: ${created.status}`);
   const project = (await json(created)).project;
+
+  // This suite always runs against a disposable local Cloudflare workerd instance with D1 and R2 bindings.
+  {
+    const filesEndpoint = `${origin}/api/projects/${project.id}/ai/files`;
+    const singlePath = `chat/${project.id}/${randomUUID()}-single.txt`;
+    const singleBody = Buffer.from("FRONTIER R2 single upload integration test");
+    const singleUpload = await fetch(`${filesEndpoint}?operation=single&pathname=${encodeURIComponent(singlePath)}&size=${singleBody.byteLength}`, {
+      method: "POST",
+      headers: { Origin: origin, Cookie: cookie, "Content-Type": "text/plain" },
+      body: singleBody,
+    });
+    const singleUploadError = singleUpload.ok ? "" : await singleUpload.clone().text();
+    ensure(singleUpload.ok, `R2 single upload failed: ${singleUpload.status} ${singleUploadError}`);
+    const singleDelete = await fetch(filesEndpoint, {
+      method: "DELETE",
+      headers: headers(cookie),
+      body: JSON.stringify({ pathname: singlePath, name: "single.txt" }),
+    });
+    ensure(singleDelete.ok, "R2 single upload cleanup failed");
+  
+    const multipartPath = `chat/${project.id}/${randomUUID()}-multipart.bin`;
+    const multipartInit = await fetch(filesEndpoint, {
+      method: "POST",
+      headers: headers(cookie),
+      body: JSON.stringify({ operation: "init", pathname: multipartPath, contentType: "application/octet-stream", size: 65 * 1024 * 1024 }),
+    });
+    ensure(multipartInit.ok, `R2 multipart initialization failed: ${multipartInit.status}`);
+    const { uploadId } = await json(multipartInit);
+    ensure(typeof uploadId === "string" && uploadId.length > 0, "R2 multipart initialization returned no upload ID");
+    const multipartPart = await fetch(`${filesEndpoint}?operation=part&pathname=${encodeURIComponent(multipartPath)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=1&size=${65 * 1024 * 1024}`, {
+      method: "POST",
+      headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/octet-stream" },
+      body: Buffer.alloc(64 * 1024 * 1024, 0x46),
+    });
+    ensure(multipartPart.ok, `R2 multipart part upload failed: ${multipartPart.status}`);
+    const { part: firstPart } = await json(multipartPart);
+    ensure(firstPart?.partNumber === 1 && typeof firstPart.etag === "string", "R2 multipart first-part metadata is invalid");
+    const finalPart = await fetch(`${filesEndpoint}?operation=part&pathname=${encodeURIComponent(multipartPath)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=2&size=${65 * 1024 * 1024}`, {
+      method: "POST",
+      headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/octet-stream" },
+      body: Buffer.alloc(1024 * 1024, 0x47),
+    });
+    ensure(finalPart.ok, `R2 multipart final part upload failed: ${finalPart.status}`);
+    const { part: lastPart } = await json(finalPart);
+    ensure(lastPart?.partNumber === 2 && typeof lastPart.etag === "string", "R2 multipart final-part metadata is invalid");
+    const multipartComplete = await fetch(filesEndpoint, {
+      method: "POST",
+      headers: headers(cookie),
+      body: JSON.stringify({ operation: "complete", pathname: multipartPath, uploadId, parts: [firstPart, lastPart] }),
+    });
+    ensure(multipartComplete.ok, `R2 multipart completion failed: ${multipartComplete.status}`);
+    const multipartDelete = await fetch(filesEndpoint, {
+      method: "DELETE",
+      headers: headers(cookie),
+      body: JSON.stringify({ pathname: multipartPath, name: "multipart.bin" }),
+    });
+    ensure(multipartDelete.ok, "R2 multipart upload cleanup failed");
+  }
+
 
   const crossOrigin = await fetch(`${origin}/api/projects`, {
     method: "POST",
@@ -202,7 +229,13 @@ try {
     headers: headers(cookie),
     body: JSON.stringify({ code }),
   });
-  ensure(preview.ok && (await json(preview)).javascript.includes("Integration preview"), "preview compilation failed");
+  ensure(preview.ok && (await json(preview)).source === code, "preview source validation failed");
+  const invalidPreview = await fetch(`${origin}/api/projects/${project.id}/preview`, {
+    method: "POST",
+    headers: headers(cookie),
+    body: JSON.stringify({ code: 'import x from "not-allowed"; export default function App() { return <main />; }' }),
+  });
+  ensure(invalidPreview.status === 400, "preview validation must reject external imports");
 
   const archiveResponse = await fetch(`${origin}/api/projects/${project.id}/export`, { headers: headers(cookie) });
   ensure(archiveResponse.ok && archiveResponse.headers.get("content-type")?.includes("application/zip"), "ZIP export failed");
@@ -236,17 +269,20 @@ try {
   });
   ensure(login.ok && login.headers.getSetCookie().length > 0, "login must issue a new session");
 
-  console.log("Integration smoke test passed: PWA, auth/CSRF/RBAC, CRUD, AI configuration, checkpoints, preview, ZIP, login/logout.");
-} finally {
-  if (server) {
-    server.kill("SIGTERM");
-    await new Promise((resolveExit) => {
-      if (server.exitCode !== null) return resolveExit();
-      server.once("exit", resolveExit);
+  for (let attempt = 0; attempt < 9; attempt += 1) {
+    const rejected = await fetch(`${origin}/api/auth/login`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({ email: emails[0], password: "incorrect-password-2026" }),
     });
+    ensure(rejected.status === 401, "login should reject invalid credentials before the rate limit is reached");
   }
-  await pool.query('DELETE FROM "User" WHERE email = ANY($1)', [emails]).catch((error) => {
-    console.error("Integration test cleanup failed", error.message);
+  const throttledLogin = await fetch(`${origin}/api/auth/login`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ email: emails[0], password: "incorrect-password-2026" }),
   });
-  await pool.end();
-}
+  ensure(throttledLogin.status === 429 && Number(throttledLogin.headers.get("retry-after")) > 0, "login rate limit must return HTTP 429 with Retry-After");
+
+  console.log("Cloudflare workerd integration test passed: D1 auth/CSRF/RBAC, CRUD, R2 single/multipart uploads, checkpoints, preview, ZIP, login/logout.");
+

@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "frontier-ai-app-factory",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "workers_dev": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "FRONTIER_DB_DRIVER": "d1",
+    "AI_PROVIDER": "nvidia"
+  },
+  // Cloudflare D1 application database (EU jurisdiction).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "frontier-ai-app-factory-db",
+      "database_id": "f7d679db-e785-4240-97b3-c0ba9a16ad38",
+      "migrations_dir": "prisma/d1/migrations"
+    }
+  ],
+  // Dedicated private object storage for FRONTIER project attachments.
+  "r2_buckets": [
+    {
+      "binding": "FRONTIER_FILES",
+      "bucket_name": "frontier-ai-app-factory-files-eu",
+      "jurisdiction": "eu"
+    }
+  ]
+}

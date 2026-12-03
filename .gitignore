@@ -156,3 +156,13 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Cloudflare OpenNext build output
+.open-next
+
+# Local Cloudflare Worker variables (never commit secrets)
+.dev.vars
+
+public/esbuild.wasm
+
+public/frontier-preview-runtime.js
