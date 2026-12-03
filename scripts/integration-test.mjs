@@ -269,5 +269,20 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   });
   ensure(login.ok && login.headers.getSetCookie().length > 0, "login must issue a new session");
 
+  for (let attempt = 0; attempt < 9; attempt += 1) {
+    const rejected = await fetch(`${origin}/api/auth/login`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({ email: emails[0], password: "incorrect-password-2026" }),
+    });
+    ensure(rejected.status === 401, "login should reject invalid credentials before the rate limit is reached");
+  }
+  const throttledLogin = await fetch(`${origin}/api/auth/login`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ email: emails[0], password: "incorrect-password-2026" }),
+  });
+  ensure(throttledLogin.status === 429 && Number(throttledLogin.headers.get("retry-after")) > 0, "login rate limit must return HTTP 429 with Retry-After");
+
   console.log("Cloudflare workerd integration test passed: D1 auth/CSRF/RBAC, CRUD, R2 single/multipart uploads, checkpoints, preview, ZIP, login/logout.");
 
