@@ -427,7 +427,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
           <button onClick={() => void saveCode()} disabled={saving || code === savedCode} className="flex h-8 items-center gap-1.5 rounded-lg border border-[#344560] bg-[#101a2d] px-2.5 text-xs font-medium text-[#45554c] hover:bg-[#15223a] disabled:opacity-50 sm:px-3"><Save size={13} /> <span className="hidden sm:inline">{saving ? "Saving..." : "Save"}</span></button>
           <button onClick={() => setShowGitHub(true)} className="hidden h-8 items-center gap-1.5 rounded-lg border border-[#344560] bg-[#101a2d] px-3 text-xs font-medium text-[#45554c] hover:bg-[#15223a] sm:flex"><GitBranch size={13} /> GitHub</button>
           <button onClick={downloadZip} className="flex h-8 items-center gap-1.5 rounded-lg bg-[#0ea5c6] px-2.5 text-xs font-medium text-white hover:bg-[#087e9d] sm:px-3"><ArrowDownToLine size={14} /><span className="hidden sm:inline">Export</span></button>
-          <button onClick={deleteProject} title="Delete project" className="hidden rounded-lg p-2 text-[#91a5c2] hover:bg-red-50 hover:text-red-600 md:block"><MoreHorizontal size={17} /></button>
+
         </div>
       </header>
 
