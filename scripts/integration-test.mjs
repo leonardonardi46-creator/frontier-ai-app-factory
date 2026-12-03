@@ -33,6 +33,7 @@ const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   const previewRuntimeText = await previewRuntime.text();
   ensure(previewRuntime.ok && previewRuntimeText.length > 1000, "browser preview runtime asset is unavailable or incomplete");
   ensure(previewRuntimeText.includes("createRoot"), "browser preview runtime does not expose ReactDOM.createRoot");
+  ensure(previewRuntimeText.includes("useState") && previewRuntimeText.includes("useEffect"), "browser preview runtime does not expose React hooks for generated applications");
   const esbuildWasm = await fetch(`${origin}/esbuild.wasm`);
   const esbuildWasmBytes = await esbuildWasm.arrayBuffer();
   ensure(esbuildWasm.ok && esbuildWasmBytes.byteLength > 100_000, "esbuild WebAssembly asset is unavailable or incomplete");
