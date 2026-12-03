@@ -359,7 +359,10 @@ export function AIChatPanel({
             model: selectedModels.build || undefined,
             visionModel: selectedModels.vision || undefined,
             currentCode,
-            history: previousMessages.slice(-20).map(({ role, content: text }) => ({ role, content: text })),
+            history: previousMessages.slice(-20).map(({ role, content: text, attachments: previousAttachments }) => ({
+              role, content: text,
+              attachments: previousAttachments?.map(({ pathname, name }) => ({ pathname, name })) ?? [],
+            })),
             attachments: files.map(({ pathname, name }) => ({ pathname, name })),
           }),
         });
@@ -370,7 +373,10 @@ export function AIChatPanel({
         updateMessages(target, () => target === "build" ? completedBuild : completedChat);
         await persistConversation(completedBuild, completedChat, activeId);
       } else {
-        const history = [...previousMessages, userMessage].slice(-20).map(({ role, content: text }) => ({ role, content: text }));
+        const history = [...previousMessages, userMessage].slice(-20).map(({ role, content: text, attachments: previousAttachments }) => ({
+          role, content: text,
+          attachments: previousAttachments?.map(({ pathname, name }) => ({ pathname, name })) ?? [],
+        }));
         const result = await requestJson<{ message: string }>(`/api/projects/${projectId}/ai/chat`, {
           method: "POST",
           body: JSON.stringify({
