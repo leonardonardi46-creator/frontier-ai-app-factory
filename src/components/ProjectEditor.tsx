@@ -154,6 +154,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   const [renameDraft, setRenameDraft] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [pendingProjectAction, setPendingProjectAction] = useState<"rename" | "delete" | "github" | null>(null);
 
   const loadProject = useCallback(async () => {
     const result = await api<{ project: Project }>(`/api/projects/${projectId}`);
@@ -166,14 +167,33 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const prompt = params.get("prompt");
-    if (params.get("ai") === "build") {
+    const action = params.get("action");
+    if (params.get("ai") === "build" || action) {
       window.requestAnimationFrame(() => {
-        setShowAI(true);
-        if (prompt) setInitialBuildPrompt(prompt.slice(0, 8000));
+        if (params.get("ai") === "build") {
+          setShowAI(true);
+          if (prompt) setInitialBuildPrompt(prompt.slice(0, 8000));
+        }
+        if (action === "rename" || action === "delete" || action === "github") {
+          setPendingProjectAction(action);
+        }
       });
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
+
+  useEffect(() => {
+    if (!project || !pendingProjectAction) return;
+    if (pendingProjectAction === "rename") {
+      setRenameDraft(project.name);
+      setShowRename(true);
+    } else if (pendingProjectAction === "delete") {
+      setShowDeleteConfirm(true);
+    } else {
+      setShowGitHub(true);
+    }
+    setPendingProjectAction(null);
+  }, [project, pendingProjectAction]);
 
   useEffect(() => {
     let active = true;
