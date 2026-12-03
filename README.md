@@ -123,7 +123,7 @@ The CI workflow runs:
 4. Next.js and Cloudflare Workers builds.
 5. A local `workerd` integration suite covering PostgreSQL/Hyperdrive, authentication, authorization, CRUD, R2 uploads, checkpoints, preview, ZIP export, and login/logout.
 6. A production deploy to Cloudflare Workers when the required GitHub Actions secret is available.
-7. A production smoke test should verify the deployed Worker after the deploy step.
+7. Production smoke tests run after deployment: a malformed registration request must reach the PostgreSQL-backed rate limiter through Hyperdrive and return the expected validation response; the provider endpoint must report NVIDIA as the default provider with its server-side key configured. These checks do not perform a paid NVIDIA inference request.
 
 Local integration tests validate the Worker runtime and bindings in the CI environment; they do not independently prove the production Neon or R2 resources are healthy. Production checks must be reported separately.
 
