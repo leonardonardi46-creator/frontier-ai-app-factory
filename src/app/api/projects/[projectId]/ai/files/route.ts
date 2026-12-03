@@ -27,12 +27,6 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (!(await getOwnedProject(projectId, user))) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
-  if (!process.env.BLOB_WEBHOOK_PUBLIC_KEY) {
-    return NextResponse.json(
-      { error: "Connect a private Vercel Blob store to enable file uploads" },
-      { status: 503 },
-    );
-  }
 
   try {
     const body = await request.json() as HandleUploadPresignedBody;
