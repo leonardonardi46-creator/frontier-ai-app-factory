@@ -113,6 +113,13 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     if (validationError) {
+      console.warn("[frontier-ai-generation] TSX validation failed after repair attempts", {
+        projectId,
+        provider: providerName,
+        model: generationInput.model || (providerName === "nvidia" ? process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b" : "provider-default"),
+        repairAttempts: maxRepairAttempts,
+        diagnostic: validationError.message.slice(0, 600),
+      });
       return NextResponse.json(
         {
           error: `L'AI ha generato codice non valido anche dopo ${maxRepairAttempts} tentativi di correzione. Il progetto precedente è stato conservato. Errore: ${validationError.message}`,
