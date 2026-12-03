@@ -125,23 +125,31 @@ try {
   const multipartInit = await fetch(filesEndpoint, {
     method: "POST",
     headers: headers(cookie),
-    body: JSON.stringify({ operation: "init", pathname: multipartPath, contentType: "application/octet-stream", size: 6 * 1024 * 1024 }),
+    body: JSON.stringify({ operation: "init", pathname: multipartPath, contentType: "application/octet-stream", size: 65 * 1024 * 1024 }),
   });
   ensure(multipartInit.ok, `R2 multipart initialization failed: ${multipartInit.status}`);
   const { uploadId } = await json(multipartInit);
   ensure(typeof uploadId === "string" && uploadId.length > 0, "R2 multipart initialization returned no upload ID");
-  const multipartPart = await fetch(`${filesEndpoint}?operation=part&pathname=${encodeURIComponent(multipartPath)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=1&size=${6 * 1024 * 1024}`, {
+  const multipartPart = await fetch(`${filesEndpoint}?operation=part&pathname=${encodeURIComponent(multipartPath)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=1&size=${65 * 1024 * 1024}`, {
     method: "POST",
     headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/octet-stream" },
-    body: Buffer.alloc(6 * 1024 * 1024, 0x46),
+    body: Buffer.alloc(64 * 1024 * 1024, 0x46),
   });
   ensure(multipartPart.ok, `R2 multipart part upload failed: ${multipartPart.status}`);
-  const { part } = await json(multipartPart);
-  ensure(part?.partNumber === 1 && typeof part.etag === "string", "R2 multipart part metadata is invalid");
+  const { part: firstPart } = await json(multipartPart);
+  ensure(firstPart?.partNumber === 1 && typeof firstPart.etag === "string", "R2 multipart first-part metadata is invalid");
+  const finalPart = await fetch(`${filesEndpoint}?operation=part&pathname=${encodeURIComponent(multipartPath)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=2&size=${65 * 1024 * 1024}`, {
+    method: "POST",
+    headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/octet-stream" },
+    body: Buffer.from("x"),
+  });
+  ensure(finalPart.ok, `R2 multipart final part upload failed: ${finalPart.status}`);
+  const { part: lastPart } = await json(finalPart);
+  ensure(lastPart?.partNumber === 2 && typeof lastPart.etag === "string", "R2 multipart final-part metadata is invalid");
   const multipartComplete = await fetch(filesEndpoint, {
     method: "POST",
     headers: headers(cookie),
-    body: JSON.stringify({ operation: "complete", pathname: multipartPath, uploadId, parts: [part] }),
+    body: JSON.stringify({ operation: "complete", pathname: multipartPath, uploadId, parts: [firstPart, lastPart] }),
   });
   ensure(multipartComplete.ok, `R2 multipart completion failed: ${multipartComplete.status}`);
   const multipartDelete = await fetch(filesEndpoint, {
