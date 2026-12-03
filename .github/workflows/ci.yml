@@ -1,5 +1,9 @@
 name: CI
 
+concurrency:
+  group: frontier-ai-app-factory-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches: [main]
@@ -107,19 +111,19 @@ jobs:
           set -eu
           status=""
           for attempt in $(seq 1 30); do
-            status=$(curl --silent --show-error --output /tmp/frontier-production-auth.json --write-out '%{http_code}' "$PRODUCTION_URL/api/auth/me" || true)
-            if [ "$status" = "401" ]; then
-              echo "Production smoke test passed: Worker responded and unauthenticated auth lookup reached the database."
-              cat /tmp/frontier-production-auth.json
+            status=$(curl --silent --show-error --output /tmp/frontier-production-db.json --write-out '%{http_code}' --request POST --header "Origin: $PRODUCTION_URL" --header "Content-Type: application/json" --data '{}' "$PRODUCTION_URL/api/auth/register" || true)
+            if [ "$status" = "400" ] && grep -q 'Invalid request' /tmp/frontier-production-db.json; then
+              echo "Production smoke test passed: Worker responded and the rate-limit write reached Neon through Hyperdrive before request validation."
+              cat /tmp/frontier-production-db.json
               exit 0
             fi
             if [ "$status" = "500" ] || [ "$status" = "502" ] || [ "$status" = "503" ]; then
               echo "Production smoke test failed with HTTP $status"
-              cat /tmp/frontier-production-auth.json || true
+              cat /tmp/frontier-production-db.json || true
               exit 1
             fi
             sleep 2
           done
-          echo "Production smoke test did not receive expected HTTP 401; last status: ${status:-none}"
-          cat /tmp/frontier-production-auth.json || true
+          echo "Production smoke test did not receive expected HTTP 400; last status: ${status:-none}"
+          cat /tmp/frontier-production-db.json || true
           exit 1
