@@ -32,6 +32,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Validate and generate Cloudflare D1 Prisma client
+        env:
+          DATABASE_URL: file:./prisma/d1/validation.db
+        run: |
+          npx prisma validate --schema prisma/d1/schema.prisma
+          npx prisma generate --schema prisma/d1/schema.prisma
       - run: npm run db:generate
       - run: npm run db:deploy
       - run: npm run lint
