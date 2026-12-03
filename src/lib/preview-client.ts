@@ -8,7 +8,8 @@ async function initializeCompiler() {
   if (!initialization) {
     initialization = esbuild.initialize({
       wasmURL: new URL("/esbuild.wasm", window.location.origin),
-      worker: true,
+      // Running in the main thread avoids blob-worker/CSP incompatibilities in iOS Safari and embedded previews.
+      worker: false,
     }).catch((error) => {
       initialization = undefined;
       throw error;
