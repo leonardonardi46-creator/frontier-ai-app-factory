@@ -28,7 +28,6 @@ export async function GET() {
   const conversations = await getDb().copilotConversation.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
-    take: 40,
     select: {
       id: true, title: true, createdAt: true, updatedAt: true,
       messages: { orderBy: { sequence: "asc" }, select: { sequence: true, role: true, content: true, mode: true, attachments: true } },
