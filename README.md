@@ -25,7 +25,7 @@ The development command builds the OpenNext Worker and runs it with Wrangler's l
 - Public application: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
 - Runtime: Cloudflare Worker `frontier-ai-app-factory`
 - Source and CI: GitHub repository and GitHub Actions
-- Cloudflare Workers Build: GitHub-connected build for `cloudflare/workers-no-containers`
+- Cloudflare Workers Build: GitHub-connected build for `main`
 - Production build command: `npm run cf:build`
 - Deployment command: `npm run db:deploy && npx wrangler deploy`
 - `workers.dev` is enabled for this Worker; Worker preview URLs remain disabled.
