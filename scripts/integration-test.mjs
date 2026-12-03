@@ -115,7 +115,8 @@ try {
       headers: { Origin: origin, Cookie: cookie, "Content-Type": "text/plain" },
       body: singleBody,
     });
-    ensure(singleUpload.ok, `R2 single upload failed: ${singleUpload.status}`);
+    const singleUploadError = singleUpload.ok ? "" : await singleUpload.clone().text();
+    ensure(singleUpload.ok, `R2 single upload failed: ${singleUpload.status} ${singleUploadError}`);
     const singleDelete = await fetch(filesEndpoint, {
       method: "DELETE",
       headers: headers(cookie),
@@ -143,7 +144,7 @@ try {
     const finalPart = await fetch(`${filesEndpoint}?operation=part&pathname=${encodeURIComponent(multipartPath)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=2&size=${65 * 1024 * 1024}`, {
       method: "POST",
       headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/octet-stream" },
-      body: Buffer.from("x"),
+      body: Buffer.alloc(1024 * 1024, 0x47),
     });
     ensure(finalPart.ok, `R2 multipart final part upload failed: ${finalPart.status}`);
     const { part: lastPart } = await json(finalPart);
