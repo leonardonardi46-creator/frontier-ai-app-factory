@@ -6,31 +6,6 @@ on:
   pull_request:
 
 jobs:
-  refresh-lockfile:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'cloudflare/workers-no-containers' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Regenerate npm lockfile
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Commit refreshed lockfile
-        run: |
-          if ! git diff --quiet -- package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "chore(deps): refresh npm lockfile"
-            git push origin HEAD:${{ github.event.pull_request.head.ref }}
-          fi
-
   verify:
     runs-on: ubuntu-latest
     services:
@@ -56,8 +31,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Refresh lockfile for CI install
-        run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Validate and generate Cloudflare D1 Prisma client
         env:
