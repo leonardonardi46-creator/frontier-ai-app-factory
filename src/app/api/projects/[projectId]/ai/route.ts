@@ -7,6 +7,7 @@ import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { validatePreviewSource, PreviewCompileError } from "@/lib/preview";
 import { generateSchema } from "@/lib/schemas";
+import { PROJECT_STARTER_CODE } from "@/lib/project-template";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
@@ -60,7 +61,9 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
     const generationInput = {
       instruction: input.instruction,
-      currentCode: input.currentCode ?? project.currentCode,
+      currentCode: input.currentCode?.trim() === PROJECT_STARTER_CODE.trim() && project.currentCode.trim() === PROJECT_STARTER_CODE.trim()
+        ? ""
+        : input.currentCode ?? project.currentCode,
       requirements: project.requirements,
       history: input.history,
       attachmentContext: attachments.context,
