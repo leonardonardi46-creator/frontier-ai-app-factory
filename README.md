@@ -20,6 +20,19 @@ npm run dev
 
 The development command builds the OpenNext Worker and runs it with Wrangler's local Workers runtime. D1 migrations are applied to the local D1 database. Set provider credentials in a local `.dev.vars` file; never commit secrets.
 
+## Production deployment
+
+- Public application: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
+- Runtime: Cloudflare Worker `frontier-ai-app-factory`
+- Source and CI: GitHub repository and GitHub Actions
+- Cloudflare Workers Build: GitHub-connected build for `cloudflare/workers-no-containers`
+- Production build command: `npm run cf:build`
+- Deployment command: `npm run db:deploy && npx wrangler deploy`
+- `workers.dev` is enabled for this Worker; Worker preview URLs remain disabled.
+- No custom domain or DNS cutover is configured.
+
+The Cloudflare Workers Build must track the intended release branch. When the repository's release branch changes, update the Cloudflare build configuration and verify the resulting deployment before considering the release complete.
+
 ## Cloudflare configuration
 
 The Worker is named `frontier-ai-app-factory`. Its production bindings are:
@@ -38,11 +51,9 @@ npm run db:deploy
 npx wrangler deploy
 ```
 
-The GitHub-connected Cloudflare Workers Build is configured to build the `cloudflare/workers-no-containers` branch. Its build runs `npm ci && npm run cf:build`; the deployment applies the D1 migration and deploys the Worker. Keep `workers.dev` disabled until a public release is explicitly approved.
-
 ## Data and storage
 
-The application's relational tables are `User`, `Session`, `Project`, `Requirement`, `Checkpoint`, `CopilotConversation`, and `CopilotMessage`. The Prisma schema is SQLite-compatible and uses the Cloudflare D1 adapter. Checkpoint save/restore uses atomic D1 batches.
+The application's relational tables are `User`, `Session`, `Project`, `Requirement`, `Checkpoint`, `CopilotConversation`, `CopilotMessage`, and `RateLimitBucket`. The Prisma schema is SQLite-compatible and uses the Cloudflare D1 adapter. Checkpoint save/restore uses atomic D1 batches.
 
 The existing application records were copied from the former database to D1 without deleting or modifying the source. User password hashes, session token hashes, project records, AI preferences, conversations, and messages were preserved. A table-by-table deterministic content comparison was performed after import. The old database is not part of the runtime and is retained separately as a rollback source until the migration is accepted.
 
@@ -59,14 +70,15 @@ The app extracts text from text/code files and PDFs, and can send JPEG, PNG, or 
 - NVIDIA NIM app building, general AI chat, image generation, and per-user model preferences
 - Optional Ollama, OpenAI, and Anthropic provider adapters
 - Private R2 attachments with streamed and multipart uploads
-- Preview compilation with esbuild in a server route, rendered in a sandboxed iframe with restrictive Content Security Policy
+- Browser-side preview compilation with esbuild-wasm, rendered in a sandboxed iframe with restrictive Content Security Policy
 - Authenticated ZIP export and GitHub repository publishing
+- D1-backed request throttling for authentication, Copilot, app generation, image generation, and provider connection tests
 
-Cloud AI usage is subject to the provider's quotas and terms. Configure spend limits and rate limiting before exposing the app publicly.
+Cloud AI usage is subject to provider quotas and terms. Monitor spend and rate limits when exposing the app publicly.
 
 ## GitHub and CI
 
-GitHub is the source of truth for code and review. GitHub Actions validates the Prisma D1 schema, runs lint/type checks/unit tests/audit/build, creates the Cloudflare Workers artifact, and runs an end-to-end integration suite against local `workerd` with D1 and R2 bindings. The test suite does not require PostgreSQL.
+GitHub is the source of truth for code and review. GitHub Actions validates the Prisma D1 schema, runs lint/type checks/unit tests/audit/build, creates the Cloudflare Workers artifact, and runs an integration suite against local `workerd` with D1 and R2 bindings. The test suite does not require PostgreSQL.
 
 The project intentionally does not deploy to Vercel and does not use Cloudflare Containers. The release target is a standard Cloudflare Worker.
 
@@ -77,3 +89,4 @@ The project intentionally does not deploy to Vercel and does not use Cloudflare 
 - Keep NVIDIA and any optional provider keys in Cloudflare Worker Secrets.
 - The preview supports self-contained TSX and React imports only; arbitrary external package imports are rejected.
 - GitHub publishing asks the user for a personal access token for that request only; it is not stored by the application.
+- The `workers.dev` URL is public. Registration/login are protected by authentication controls and rate limits; do not put secrets in URLs or client-side code.
