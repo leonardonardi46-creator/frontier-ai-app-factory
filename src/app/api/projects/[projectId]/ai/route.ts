@@ -91,6 +91,9 @@ export async function POST(request: Request, { params }: RouteContext) {
 
         code = await provider.generate({
           ...generationInput,
+          ...(providerName === "nvidia" && attempt === 1
+            ? { model: "nvidia/nemotron-3.5-lightning-30b-a3b" }
+            : {}),
           instruction: [
             "The previous answer was rejected by the TSX compiler. Repair it now.",
             "Return ONLY one complete, valid TSX source file. Do not use Markdown fences, explanations, imports, require(), dynamic imports, or external packages.",
