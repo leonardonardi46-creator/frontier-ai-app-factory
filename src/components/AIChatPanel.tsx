@@ -18,11 +18,12 @@ type ProviderId = "openai" | "anthropic" | "ollama" | "nvidia";
 type ChatMode = "build" | "chat";
 type Attachment = { pathname: string; name: string; size: number; contentType: string };
 type Message = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  attachments?: Attachment[];
-  image?: string;
+  id: string; role: "user" | "assistant"; content: string;
+  mode?: ChatMode; createdAt?: number; attachments?: Attachment[]; image?: string;
+};
+type SavedConversation = {
+  id: string; title: string; updatedAt: string;
+  messages: Array<{ role: "user" | "assistant"; content: string; mode?: ChatMode; attachments?: Attachment[] }>;
 };
 type Provider = { id: ProviderId; configured: boolean };
 type ResponseData<T> = T & { error?: string };
@@ -145,8 +146,13 @@ export function AIChatPanel({
     { id: "build-welcome", role: "assistant", content: "Descrivi l'app da creare o la modifica da fare. La chat aggiorna il codice e apre l'anteprima." },
   ]);
   const [chatMessages, setChatMessages] = useState<Message[]>([
-    { id: "chat-welcome", role: "assistant", content: "Ciao! Puoi farmi domande, allegare file o chiedermi di generare un'immagine." },
+    { id: "chat-welcome", role: "assistant", content: "Ciao! Puoi farmi domande, allegare file o chiedermi di generare un'immagine.", mode: "chat" },
   ]);
+  const [conversationId, setConversationId] = useState("");
+  const conversationIdRef = useRef("");
+  const [conversations, setConversations] = useState<SavedConversation[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const [pendingFiles, setPendingFiles] = useState<Record<ChatMode, Attachment[]>>({ build: [], chat: [] });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState("");
@@ -174,6 +180,16 @@ export function AIChatPanel({
 
   useEffect(() => {
     void Promise.resolve().then(refreshModels);
+    const freshId = crypto.randomUUID(); conversationIdRef.current = freshId; setConversationId(freshId);
+    setHistoryLoading(true);
+    fetch("/api/ai/conversations", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Cronologia Copilot non disponibile");
+        const data = await response.json() as { conversations?: SavedConversation[] };
+        setConversations(data.conversations ?? []);
+      })
+      .catch((reason) => setHistoryError(reason instanceof Error ? reason.message : "Cronologia non disponibile"))
+      .finally(() => setHistoryLoading(false));
     let active = true;
     fetch("/api/ai/preferences")
       .then(async (response) => {
@@ -219,12 +235,48 @@ export function AIChatPanel({
 
   const nvidiaConfigured = providers.find((item) => item.id === "nvidia")?.configured ?? false;
   const configuredProvider = providers.find((item) => item.id === provider)?.configured ?? false;
-  const messages = mode === "build" ? buildMessages : chatMessages;
+  const allConversationMessages = [...buildMessages, ...chatMessages]
+    .filter((message) => message.id !== "build-welcome" && message.id !== "chat-welcome")
+    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  const messages = allConversationMessages.length ? allConversationMessages : [mode === "build" ? buildMessages[0] : chatMessages[0]].filter(Boolean);
   const attachments = pendingFiles[mode];
 
   function updateMessages(target: ChatMode, update: (previous: Message[]) => Message[]) {
-    if (target === "build") setBuildMessages(update);
-    else setChatMessages(update);
+    if (target === "build") setBuildMessages(update); else setChatMessages(update);
+  }
+
+  async function persistConversation(build: Message[], chat: Message[], id = conversationIdRef.current) {
+    if (!id) return;
+    const savedMessages = [...build, ...chat]
+      .filter((message) => message.id !== "build-welcome" && message.id !== "chat-welcome")
+      .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+      .slice(-80)
+      .map(({ role, content, mode: messageMode, attachments: messageAttachments }) => ({
+        role, content, mode: messageMode ?? "chat", attachments: messageAttachments ?? [],
+      }));
+    if (!savedMessages.length) return;
+    const title = (savedMessages.find((message) => message.role === "user")?.content || "Nuova conversazione").slice(0, 96);
+    await requestJson<{ success: boolean }>("/api/ai/conversations", {
+      method: "PUT", body: JSON.stringify({ id, title, messages: savedMessages }),
+    });
+    setConversations((previous) => [{
+      id, title, updatedAt: new Date().toISOString(), messages: savedMessages,
+    }, ...previous.filter((item) => item.id !== id)].slice(0, 40));
+    setHistoryError("");
+  }
+
+  function startNewConversation() {
+    const id = crypto.randomUUID(); conversationIdRef.current = id; setConversationId(id);
+    setBuildMessages([{ id: "build-welcome", role: "assistant", content: "Descrivi l'app da creare o la modifica da fare. La chat aggiorna il codice e apre l'anteprima.", mode: "build" }]);
+    setChatMessages([{ id: "chat-welcome", role: "assistant", content: "Ciao! Puoi farmi domande, allegare file o chiedermi di generare un'immagine.", mode: "chat" }]);
+    setPendingFiles({ build: [], chat: [] }); setInputs({ build: "", chat: "" }); setError("");
+  }
+
+  function openConversation(item: SavedConversation) {
+    conversationIdRef.current = item.id; setConversationId(item.id);
+    setBuildMessages(item.messages.filter((message) => message.mode === "build").map((message, index) => ({ ...message, id: `${item.id}-build-${index}` })));
+    setChatMessages(item.messages.filter((message) => message.mode !== "build").map((message, index) => ({ ...message, id: `${item.id}-chat-${index}` })));
+    setMode(item.messages.at(-1)?.mode ?? "chat"); setPendingFiles({ build: [], chat: [] }); setInputs({ build: "", chat: "" }); setError("");
   }
 
   async function addFiles(files: FileList | null) {
@@ -283,14 +335,15 @@ export function AIChatPanel({
     const content = (promptOverride ?? inputs[target]).trim();
     if (!content || busy || uploading) return;
     const files = pendingFiles[target];
-    const userMessage: Message = {
-      id: crypto.randomUUID(),
-      role: "user",
-      content,
-      attachments: files,
-    };
-    const previousMessages = target === "build" ? buildMessages : chatMessages;
-    updateMessages(target, (previous) => [...previous, userMessage]);
+    const userMessage: Message = { id: crypto.randomUUID(), role: "user", content, mode: target, createdAt: Date.now(), attachments: files };
+    const previousMessages = [...buildMessages, ...chatMessages]
+      .filter((message) => message.id !== "build-welcome" && message.id !== "chat-welcome")
+      .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+    const nextBuildMessages = target === "build" ? [...buildMessages.filter((message) => message.id !== "build-welcome"), userMessage] : buildMessages.filter((message) => message.id !== "build-welcome");
+    const nextChatMessages = target === "chat" ? [...chatMessages.filter((message) => message.id !== "chat-welcome"), userMessage] : chatMessages.filter((message) => message.id !== "chat-welcome");
+    updateMessages(target, () => target === "build" ? nextBuildMessages : nextChatMessages);
+    const activeId = conversationIdRef.current || crypto.randomUUID(); conversationIdRef.current = activeId; setConversationId(activeId);
+    await persistConversation(nextBuildMessages, nextChatMessages, activeId).catch(() => undefined);
     setInputs((previous) => ({ ...previous, [target]: "" }));
     setPendingFiles((previous) => ({ ...previous, [target]: [] }));
     setBusy(true);
@@ -305,24 +358,18 @@ export function AIChatPanel({
             model: selectedModels.build || undefined,
             visionModel: selectedModels.vision || undefined,
             currentCode,
-            history: previousMessages
-              .filter((message) => message.id !== "build-welcome")
-              .slice(-20)
-              .map(({ role, content: text }) => ({ role, content: text })),
+            history: previousMessages.slice(-20).map(({ role, content: text }) => ({ role, content: text })),
             attachments: files.map(({ pathname, name }) => ({ pathname, name })),
           }),
         });
         await onAppGenerated(result.code);
-        updateMessages(target, (previous) => [...previous, {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: "App aggiornata e anteprima generata. Puoi chiedermi altre modifiche.",
-        }]);
+        const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: "App aggiornata e anteprima generata. Puoi chiedermi altre modifiche.", mode: target, createdAt: Date.now() };
+        const completedBuild = target === "build" ? [...nextBuildMessages, assistantMessage] : nextBuildMessages;
+        const completedChat = target === "chat" ? [...nextChatMessages, assistantMessage] : nextChatMessages;
+        updateMessages(target, () => target === "build" ? completedBuild : completedChat);
+        await persistConversation(completedBuild, completedChat, activeId);
       } else {
-        const history = [...previousMessages, userMessage]
-          .filter((message) => message.id !== "chat-welcome")
-          .slice(-20)
-          .map(({ role, content: text }) => ({ role, content: text }));
+        const history = [...previousMessages, userMessage].slice(-20).map(({ role, content: text }) => ({ role, content: text }));
         const result = await requestJson<{ message: string }>(`/api/projects/${projectId}/ai/chat`, {
           method: "POST",
           body: JSON.stringify({
@@ -332,14 +379,14 @@ export function AIChatPanel({
             attachments: files.map(({ pathname, name }) => ({ pathname, name })),
           }),
         });
-        updateMessages(target, (previous) => [...previous, {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: result.message,
-        }]);
+        const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: result.message, mode: target, createdAt: Date.now() };
+        const completedChat = [...nextChatMessages, assistantMessage];
+        updateMessages(target, () => completedChat);
+        await persistConversation(nextBuildMessages, completedChat, activeId);
       }
     } catch (reason) {
       setInputs((previous) => ({ ...previous, [target]: content }));
+      await persistConversation(nextBuildMessages, nextChatMessages, activeId).catch(() => undefined);
       if (files.length) {
         setPendingFiles((previous) => ({
           ...previous,
@@ -371,8 +418,12 @@ export function AIChatPanel({
     const prompt = inputs[mode].trim();
     if (!prompt || busy || uploading || !nvidiaConfigured) return;
     const target = mode;
-    const userMessage: Message = { id: crypto.randomUUID(), role: "user", content: `Genera un'immagine: ${prompt}` };
-    updateMessages(target, (previous) => [...previous, userMessage]);
+    const userMessage: Message = { id: crypto.randomUUID(), role: "user", content: `Genera un'immagine: ${prompt}`, mode: target, createdAt: Date.now() };
+    const nextBuildMessages = target === "build" ? [...buildMessages.filter((message) => message.id !== "build-welcome"), userMessage] : buildMessages.filter((message) => message.id !== "build-welcome");
+    const nextChatMessages = target === "chat" ? [...chatMessages.filter((message) => message.id !== "chat-welcome"), userMessage] : chatMessages.filter((message) => message.id !== "chat-welcome");
+    updateMessages(target, () => target === "build" ? nextBuildMessages : nextChatMessages);
+    const activeId = conversationIdRef.current || crypto.randomUUID(); conversationIdRef.current = activeId; setConversationId(activeId);
+    await persistConversation(nextBuildMessages, nextChatMessages, activeId).catch(() => undefined);
     setInputs((previous) => ({ ...previous, [target]: "" }));
     setBusy(true);
     setError("");
@@ -381,12 +432,11 @@ export function AIChatPanel({
         method: "POST",
         body: JSON.stringify({ prompt, model: selectedModels.image || undefined }),
       });
-      updateMessages(target, (previous) => [...previous, {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: "Ecco l'immagine generata da NVIDIA.",
-        image: result.image,
-      }]);
+      const assistantMessage: Message = { id: crypto.randomUUID(), role: "assistant", content: "Ecco l'immagine generata da NVIDIA.", mode: target, createdAt: Date.now(), image: result.image };
+      const completedBuild = target === "build" ? [...nextBuildMessages, assistantMessage] : nextBuildMessages;
+      const completedChat = target === "chat" ? [...nextChatMessages, assistantMessage] : nextChatMessages;
+      updateMessages(target, () => target === "build" ? completedBuild : completedChat);
+      await persistConversation(completedBuild, completedChat, activeId);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Generazione immagine non riuscita");
     } finally {
@@ -410,6 +460,17 @@ export function AIChatPanel({
           </select>}
         </div>
 
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={startNewConversation} className="rounded-lg border border-[#dce5dc] bg-white px-2.5 py-1.5 text-[10px] font-medium text-[#52685a]">Nuova chat</button>
+          <details className="relative">
+            <summary className="cursor-pointer list-none rounded-lg border border-[#dce5dc] bg-white px-2.5 py-1.5 text-[10px] font-medium text-[#52685a]">Cronologia {historyLoading ? "…" : `(${conversations.length})`}</summary>
+            <div className="absolute right-0 top-9 z-50 max-h-64 w-[min(88vw,300px)] overflow-y-auto rounded-xl border border-[#dce5dc] bg-white p-2 shadow-xl">
+              {historyError && <p className="px-2 py-1 text-[10px] text-red-600">{historyError}</p>}
+              {conversations.length === 0 && <p className="px-2 py-2 text-[10px] text-[#89938e]">Nessuna conversazione salvata.</p>}
+              {conversations.map((item) => <button key={item.id} type="button" onClick={() => openConversation(item)} className={`block w-full truncate rounded-lg px-2 py-2 text-left text-[11px] ${item.id === conversationId ? "bg-[#e9eee8] text-[#315844]" : "text-[#52685a] hover:bg-[#f3f6f2]"}`}>{item.title}</button>)}
+            </div>
+          </details>
+        </div>
         <details className="relative">
           <summary className="cursor-pointer list-none rounded-lg border border-[#dce5dc] bg-white px-2.5 py-1.5 text-[10px] font-medium text-[#52685a]">AI e modelli</summary>
           <div className="absolute right-0 top-9 z-40 w-[min(88vw,340px)] rounded-xl border border-[#dce5dc] bg-white p-3 shadow-xl">
