@@ -138,7 +138,6 @@ export function AIChatPanel({
 }) {
   const [mode, setMode] = useState<ChatMode>("build");
   const initialPromptSubmitted = useRef<string | null>(null);
-  const sendBuildPromptRef = useRef<(prompt: string) => Promise<void>>(async () => undefined);
   const [inputs, setInputs] = useState<Record<ChatMode, string>>({ build: initialPrompt, chat: "" });
 
   const [buildMessages, setBuildMessages] = useState<Message[]>([
@@ -351,18 +350,14 @@ export function AIChatPanel({
     }
   }
 
-  sendBuildPromptRef.current = async (prompt: string) => {
-    await sendMessage(undefined, prompt, "build");
-  };
-
   useEffect(() => {
     const prompt = initialPrompt.trim();
     if (!prompt || initialPromptSubmitted.current === prompt) return;
     initialPromptSubmitted.current = prompt;
     setMode("build");
     setInputs((previous) => ({ ...previous, build: prompt }));
-    void sendBuildPromptRef.current(prompt);
-  }, [initialPrompt]);
+    void sendMessage(undefined, prompt, "build");
+  }, [initialPrompt, sendMessage]);
 
   async function generateImage() {
     const prompt = inputs[mode].trim();
