@@ -154,7 +154,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   const [renameDraft, setRenameDraft] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
-  const [pendingProjectAction, setPendingProjectAction] = useState<"rename" | "delete" | "github" | null>(null);
+  const pendingProjectActionRef = useRef<"rename" | "delete" | "github" | null>(null);
 
   const loadProject = useCallback(async () => {
     const result = await api<{ project: Project }>(`/api/projects/${projectId}`);
@@ -168,32 +168,19 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
     const params = new URLSearchParams(window.location.search);
     const prompt = params.get("prompt");
     const action = params.get("action");
-    if (params.get("ai") === "build" || action) {
+    if (action === "rename" || action === "delete" || action === "github") {
+      pendingProjectActionRef.current = action;
+    }
+    if (params.get("ai") === "build") {
       window.requestAnimationFrame(() => {
-        if (params.get("ai") === "build") {
-          setShowAI(true);
-          if (prompt) setInitialBuildPrompt(prompt.slice(0, 8000));
-        }
-        if (action === "rename" || action === "delete" || action === "github") {
-          setPendingProjectAction(action);
-        }
+        setShowAI(true);
+        if (prompt) setInitialBuildPrompt(prompt.slice(0, 8000));
       });
+    }
+    if (params.has("ai") || params.has("action") || params.has("prompt")) {
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
-
-  useEffect(() => {
-    if (!project || !pendingProjectAction) return;
-    if (pendingProjectAction === "rename") {
-      setRenameDraft(project.name);
-      setShowRename(true);
-    } else if (pendingProjectAction === "delete") {
-      setShowDeleteConfirm(true);
-    } else {
-      setShowGitHub(true);
-    }
-    setPendingProjectAction(null);
-  }, [project, pendingProjectAction]);
 
   useEffect(() => {
     let active = true;
@@ -204,6 +191,16 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
         const content = loaded.currentCode || PROJECT_STARTER_CODE;
         setCode(content);
         setSavedCode(loaded.currentCode);
+        const pendingAction = pendingProjectActionRef.current;
+        pendingProjectActionRef.current = null;
+        if (pendingAction === "rename") {
+          setRenameDraft(loaded.name);
+          setShowRename(true);
+        } else if (pendingAction === "delete") {
+          setShowDeleteConfirm(true);
+        } else if (pendingAction === "github") {
+          setShowGitHub(true);
+        }
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Unable to load project");
