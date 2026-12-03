@@ -23,8 +23,7 @@ async function json(response) {
 const emails = [`integration-${randomUUID()}@example.test`, `integration-${randomUUID()}@example.test`];
 const password = "integration-test-password-2026";
 
-try {
-  const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
+const manifestResponse = await fetch(`${origin}/manifest.webmanifest`);
   const manifest = await json(manifestResponse);
   ensure(manifest.display === "standalone" && manifest.icons.some((icon) => icon.sizes === "192x192"), "PWA manifest is incomplete");
   const iconResponse = await fetch(`${origin}/icon-192.png`);
@@ -51,6 +50,20 @@ try {
   );
   const cookie = sessionCookie.split(";")[0];
   ensure(Boolean(cookie), "registration must issue a session cookie");
+
+  const defaultPreferences = await fetch(`${origin}/api/ai/preferences`, { headers: headers(cookie) });
+  ensure(defaultPreferences.ok, "D1 AI preferences read failed");
+  const preferences = {
+    models: { build: "nvidia/build-test", chat: "nvidia/chat-test", vision: "nvidia/vision-test", image: "nvidia/image-test" },
+    pinnedModels: ["nvidia/build-test", "nvidia/chat-test"],
+  };
+  const savedPreferences = await fetch(`${origin}/api/ai/preferences`, {
+    method: "PUT",
+    headers: headers(cookie),
+    body: JSON.stringify(preferences),
+  });
+  ensure(savedPreferences.ok, "D1 JSON preferences write failed");
+  ensure(JSON.stringify((await json(savedPreferences)).preferences) === JSON.stringify(preferences), "D1 JSON preferences were not preserved");
 
   const created = await fetch(`${origin}/api/projects`, {
     method: "POST",
@@ -257,4 +270,4 @@ try {
   ensure(login.ok && login.headers.getSetCookie().length > 0, "login must issue a new session");
 
   console.log("Cloudflare workerd integration test passed: D1 auth/CSRF/RBAC, CRUD, R2 single/multipart uploads, checkpoints, preview, ZIP, login/logout.");
-}
+
