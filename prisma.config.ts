@@ -1,8 +1,9 @@
+import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
   datasource: {
-    url: "file:./prisma/d1/validation.db",
+    url: process.env.DATABASE_URL ?? "postgresql://frontier:frontier@127.0.0.1:5432/frontier",
   },
 });
