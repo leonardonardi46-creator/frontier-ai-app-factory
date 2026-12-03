@@ -49,7 +49,7 @@ The editor's AI panel has separate **Build app** and **AI chat** tabs. The build
 
 ### Private chat attachments
 
-Create a **private Vercel Blob store** and connect it to this Vercel project. Vercel supplies the Blob environment credentials, including `BLOB_WEBHOOK_PUBLIC_KEY`; local development can use `vercel env pull` after enabling the Development environment on the store. Uploads go directly from the browser to Blob, are private, and expire after 30 days. Vercel Blob has a 5 TB per-file maximum, not unlimited storage; usage is subject to the store's quota and pricing.
+Create a **private Vercel Blob store**. The app uses `BLOB_READ_WRITE_TOKEN` for private read/write operations and upload-token signing. When running on Cloudflare Workers or another non-Vercel runtime, configure this value as a server-side secret; Vercel's automatic OIDC credentials are available to Vercel Functions, not to an external Worker. `BLOB_WEBHOOK_PUBLIC_KEY` is not required by this app. Uploads go directly from the browser to Blob, remain private, and expire after 30 days. Vercel Blob has a 5 TB per-file maximum, not unlimited storage; usage is subject to the store's quota and pricing.
 
 The app extracts text from text/code files and PDFs, and can send JPEG, PNG, or WebP images to the NVIDIA vision model. File uploads of other types are accepted but their contents are not interpreted. Scanned PDFs need OCR; images larger than 4 MiB each or 8 MiB total are stored but omitted from AI requests. NVIDIA also imposes its own context and request limits.
 
