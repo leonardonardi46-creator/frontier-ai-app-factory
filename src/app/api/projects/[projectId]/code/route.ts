@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { codeUpdateSchema } from "@/lib/schemas";
 
@@ -18,14 +19,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       select: { id: true },
     });
     if (!access) return NextResponse.json({ error: "Project not found" }, { status: 404 });
-    const project = await getDb().$transaction(async (transaction) => {
-      const updated = await transaction.project.update({
-        where: { id: projectId },
-        data: { currentCode: code },
-      });
-      await transaction.checkpoint.create({ data: { projectId, label, code } });
-      return updated;
-    });
+    const project = await saveCodeWithCheckpoint(projectId, label, code);
     return NextResponse.json({ project });
   } catch (error) {
     return apiError(error);
