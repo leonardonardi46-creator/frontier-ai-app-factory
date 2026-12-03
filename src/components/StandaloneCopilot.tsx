@@ -84,7 +84,7 @@ export default function StandaloneCopilot({ embedded = false }: { embedded?: boo
           credentials: "same-origin",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: thread.id, title: thread.title, messages: thread.messages.slice(-40).map(({ role, content }) => ({ role, content })) }),
+          body: JSON.stringify({ id: thread.id, title: thread.title, messages: thread.messages.slice(-80).map(({ role, content, mode, attachments }) => ({ role, content, mode, attachments })) }),
         });
         if (response.ok) return;
         const payload = await response.json().catch(() => null) as { error?: string } | null;
@@ -118,7 +118,7 @@ export default function StandaloneCopilot({ embedded = false }: { embedded?: boo
       const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-20).map(({ role, content }) => ({ role, content })), model: model || undefined }) });
       const result = await response.json() as { message?: string; error?: string };
       if (!response.ok || !result.message) throw new Error(result.error || `Richiesta non riuscita (${response.status})`);
-      const completedThread = { ...pendingThread, messages: [...history, { role: "assistant" as const, content: result.message }], updatedAt: timestampNow() };
+      const completedThread = { ...pendingThread, messages: [...history, { role: "assistant" as const, content: result.message, mode: "chat" as const, attachments: [] }], updatedAt: timestampNow() };
       setThreads((current) => current.map((thread) => thread.id === active.id ? completedThread : thread));
       try { await persistThread(completedThread); }
       catch (reason) {
