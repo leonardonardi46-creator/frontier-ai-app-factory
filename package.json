@@ -23,7 +23,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "wrangler d1 migrations apply frontier-ai-app-factory-db --local",
     "db:deploy": "wrangler d1 migrations apply frontier-ai-app-factory-db --remote",
-    "cf:build": "prisma generate && opennextjs-cloudflare build",
+    "cf:build": "node scripts/build-preview-runtime.mjs && prisma generate && opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare preview",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "predev": "node scripts/build-preview-runtime.mjs",
