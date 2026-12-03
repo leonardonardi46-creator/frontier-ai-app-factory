@@ -374,10 +374,9 @@ export function AIChatPanel({
         });
         await onAppGenerated(result.code);
         const assistantMessage: Message = { id: createMessageId(), role: "assistant", content: "Codice dell'app aggiornato. Controlla l'anteprima per verificare il risultato.", mode: target, createdAt: messageTimestamp() };
-        const completedBuild = target === "build" ? [...nextBuildMessages, assistantMessage] : nextBuildMessages;
-        const completedChat = target === "chat" ? [...nextChatMessages, assistantMessage] : nextChatMessages;
-        updateMessages(target, () => target === "build" ? completedBuild : completedChat);
-        await persistConversation(completedBuild, completedChat, activeId).catch(() => undefined);
+        const completedBuild = [...nextBuildMessages, assistantMessage];
+        updateMessages("build", () => completedBuild);
+        await persistConversation(completedBuild, nextChatMessages, activeId).catch(() => undefined);
       } else {
         const history = [...previousMessages, userMessage].slice(-20).map(({ role, content: text, attachments: previousAttachments }) => ({
           role, content: text,
