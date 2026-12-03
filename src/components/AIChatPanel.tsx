@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bot,
   ImagePlus,
@@ -137,6 +137,8 @@ export function AIChatPanel({
   initialPrompt?: string;
 }) {
   const [mode, setMode] = useState<ChatMode>("build");
+  const initialPromptSubmitted = useRef<string | null>(null);
+  const sendBuildPromptRef = useRef<(prompt: string) => Promise<void>>(async () => undefined);
   const [inputs, setInputs] = useState<Record<ChatMode, string>>({ build: initialPrompt, chat: "" });
 
   const [buildMessages, setBuildMessages] = useState<Message[]>([
@@ -275,11 +277,11 @@ export function AIChatPanel({
     }
   }
 
-  async function sendMessage(event: React.FormEvent) {
-    event.preventDefault();
-    const content = inputs[mode].trim();
+  async function sendMessage(event?: React.FormEvent, promptOverride?: string, targetOverride?: ChatMode) {
+    event?.preventDefault();
+    const target = targetOverride ?? mode;
+    const content = (promptOverride ?? inputs[target]).trim();
     if (!content || busy || uploading) return;
-    const target = mode;
     const files = pendingFiles[target];
     const userMessage: Message = {
       id: crypto.randomUUID(),
@@ -348,6 +350,19 @@ export function AIChatPanel({
       setBusy(false);
     }
   }
+
+  sendBuildPromptRef.current = async (prompt: string) => {
+    await sendMessage(undefined, prompt, "build");
+  };
+
+  useEffect(() => {
+    const prompt = initialPrompt.trim();
+    if (!prompt || initialPromptSubmitted.current === prompt) return;
+    initialPromptSubmitted.current = prompt;
+    setMode("build");
+    setInputs((previous) => ({ ...previous, build: prompt }));
+    void sendBuildPromptRef.current(prompt);
+  }, [initialPrompt]);
 
   async function generateImage() {
     const prompt = inputs[mode].trim();
