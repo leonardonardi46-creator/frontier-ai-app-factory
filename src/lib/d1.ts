@@ -10,7 +10,6 @@ export type D1DatabaseBinding = {
 };
 
 export function getD1Database(): D1DatabaseBinding | null {
-  if (process.env.FRONTIER_DB_DRIVER !== "d1") return null;
   try {
     const binding = (getCloudflareContext().env as unknown as {
       DB?: D1DatabaseBinding;
