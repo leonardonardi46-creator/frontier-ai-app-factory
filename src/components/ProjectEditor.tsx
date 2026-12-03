@@ -148,7 +148,12 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
   const [showGitHub, setShowGitHub] = useState(false);
   const [showAI, setShowAI] = useState(false);
   const [initialBuildPrompt, setInitialBuildPrompt] = useState("");
-  const [mobileMenu, setMobileMenu] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [showRename, setShowRename] = useState(false);
+  const [renameDraft, setRenameDraft] = useState("");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const loadProject = useCallback(async () => {
     const result = await api<{ project: Project }>(`/api/projects/${projectId}`);
@@ -318,28 +323,40 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
     }
   }
 
-  async function renameProject() {
-    if (!project) return;
-    const name = window.prompt("Project name", project.name)?.trim();
-    if (!name || name === project.name) return;
+  async function saveProjectName(event: React.FormEvent) {
+    event.preventDefault();
+    const name = renameDraft.trim();
+    if (!project || !name || name === project.name || actionBusy) return;
+    setActionBusy(true);
+    setError("");
     try {
       const result = await api<{ project: Project }>(`/api/projects/${projectId}`, {
         method: "PATCH",
         body: JSON.stringify({ name }),
       });
       setProject((current) => current ? { ...current, name: result.project.name } : current);
+      setShowRename(false);
+      setNotice("Project renamed");
+      window.setTimeout(() => setNotice(""), 2400);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to rename project");
+    } finally {
+      setActionBusy(false);
     }
   }
 
-  async function deleteProject() {
-    if (!project || !window.confirm(`Delete "${project.name}" and all its data? This cannot be undone.`)) return;
+  async function confirmDeleteProject() {
+    if (!project || actionBusy) return;
+    setActionBusy(true);
+    setError("");
     try {
       await api(`/api/projects/${projectId}`, { method: "DELETE" });
-      router.push("/");
+      setShowDeleteConfirm(false);
+      router.replace("/");
+      router.refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete project");
+      setActionBusy(false);
     }
   }
 
@@ -372,9 +389,18 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
           <Link href="/" aria-label="Back to projects" className="rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a]"><ArrowLeft size={17} /></Link>
           <span className="hidden sm:block"><LogoMark /></span>
           <div className="h-5 w-px bg-[#344560]" />
-          <button onClick={renameProject} className="max-w-[150px] truncate text-sm font-semibold tracking-[-.02em] hover:text-[#67e8f9] sm:max-w-[260px]">{project.name}</button>
+          <span className="max-w-[150px] truncate text-sm font-semibold tracking-[-.02em] sm:max-w-[260px]">{project.name}</span>
           <span className="hidden rounded-md bg-[#15223a] px-2 py-1 text-[10px] font-medium text-[#62dce8] sm:inline-flex">Draft</span>
-          <button onClick={() => setMobileMenu(!mobileMenu)} className="ml-1 rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a] md:hidden"><Menu size={17} /></button>
+          <div className="relative">
+            <button type="button" onClick={() => setActionsMenuOpen((open) => !open)} aria-label="Project actions" aria-expanded={actionsMenuOpen} className="ml-1 rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a] hover:text-[#67e8f9]"><MoreHorizontal size={18} /></button>
+            {actionsMenuOpen && <div role="menu" className="absolute left-0 top-full z-50 mt-1 w-52 rounded-xl border border-[#344560] bg-[#101a2d] p-1.5 shadow-2xl">
+              <button type="button" role="menuitem" onClick={() => { setActionsMenuOpen(false); setRenameDraft(project.name); setShowRename(true); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-[#d7e8ff] hover:bg-[#15223a]"><FileCode2 size={14} /> Rename project</button>
+              <button type="button" role="menuitem" onClick={() => { setActionsMenuOpen(false); setShowGitHub(true); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-[#d7e8ff] hover:bg-[#15223a]"><GitBranch size={14} /> Publish to GitHub</button>
+              <div className="my-1 border-t border-[#263650]" />
+              <button type="button" role="menuitem" onClick={() => { setActionsMenuOpen(false); setShowDeleteConfirm(true); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-red-400 hover:bg-red-500/10"><Trash2 size={14} /> Delete project</button>
+            </div>}
+          </div>
+          <button onClick={() => setMobilePanelOpen(!mobilePanelOpen)} aria-label="Open project details" className="ml-1 rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a] md:hidden"><Menu size={17} /></button>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="hidden items-center gap-1 text-[10px] text-[#91a5c2] lg:flex">{code === savedCode ? <><Check size={12} /> Saved</> : "Unsaved changes"}</span>
@@ -385,7 +411,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
         </div>
       </header>
 
-      {mobileMenu && <div className="absolute right-3 top-[54px] z-30 w-48 rounded-xl border border-[#263650] bg-[#101a2d] p-2 shadow-xl md:hidden"><button onClick={renameProject} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-[#15223a]">Rename project</button><button onClick={deleteProject} className="block w-full rounded-lg px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50">Delete project</button><button onClick={() => setShowGitHub(true)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-[#15223a]">Publish to GitHub</button></div>}
+
 
       <div className="flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col">
@@ -430,11 +456,11 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
           <footer className="flex h-7 shrink-0 items-center justify-between border-t border-[#263650] bg-[#0b1425] px-3 text-[10px] text-[#99a29d] sm:px-5"><div className="flex items-center gap-3"><span>TypeScript JSX</span><span className="hidden sm:inline">UTF-8</span><span className="hidden sm:inline">Spaces: 2</span></div><div className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#79a286]" /> Isolated preview</div></footer>
         </main>
 
-        <aside className={`${mobileMenu ? "absolute inset-x-0 bottom-0 top-[58px] z-10 flex" : "hidden"} w-full shrink-0 flex-col border-l border-[#263650] bg-[#0b1425] md:relative md:flex md:w-[290px] xl:w-[320px]`}>
+        <aside className={`${mobilePanelOpen ? "absolute inset-x-0 bottom-0 top-[58px] z-10 flex" : "hidden"} w-full shrink-0 flex-col border-l border-[#263650] bg-[#0b1425] md:relative md:flex md:w-[290px] xl:w-[320px]`}>
           <div className="flex h-11 shrink-0 items-center border-b border-[#263650] px-3">
             <button onClick={() => setRightPanel("requirements")} className={`flex h-full items-center gap-1.5 border-b-2 px-2 text-[11px] font-medium ${rightPanel === "requirements" ? "border-[#22c7d7] text-[#d7e8ff]" : "border-transparent text-[#91a5c2]"}`}><CheckCheck size={13} /> Requirements</button>
             <button onClick={() => setRightPanel("history")} className={`flex h-full items-center gap-1.5 border-b-2 px-2 text-[11px] font-medium ${rightPanel === "history" ? "border-[#22c7d7] text-[#d7e8ff]" : "border-transparent text-[#91a5c2]"}`}><History size={13} /> History <span className="rounded-full bg-[#15223a] px-1.5 py-0.5 text-[9px]">{project.checkpoints.length}</span></button>
-            <button onClick={() => setMobileMenu(false)} className="ml-auto rounded-lg p-1.5 text-[#91a5c2] md:hidden"><X size={15} /></button>
+            <button onClick={() => setMobilePanelOpen(false)} className="ml-auto rounded-lg p-1.5 text-[#91a5c2] md:hidden"><X size={15} /></button>
           </div>
           {rightPanel === "requirements" ? <div className="flex min-h-0 flex-1 flex-col">
             <div className="border-b border-[#15223a] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold">Project brief</p><Settings2 size={14} className="text-[#99a29d]" /></div><p className="mt-2 whitespace-pre-wrap text-[11px] leading-[1.65] text-[#91a5c2]">{project.description || "Add a short project description to keep this build focused."}</p></div>
@@ -453,6 +479,19 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
           <div className="flex items-center gap-2 border-t border-[#263650] px-3 py-2.5"><CircleHelp size={13} className="text-[#99a39d]" /><p className="text-[10px] text-[#929d95]">Your edits are private to your account.</p><ChevronDown size={13} className="ml-auto text-[#91a5c2]" /></div>
         </aside>
       </div>
+      {showRename && <div className="fixed inset-0 z-[60] grid place-items-center bg-[#050914]/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !actionBusy) setShowRename(false); }}>
+        <form onSubmit={saveProjectName} className="w-full max-w-sm rounded-2xl border border-[#344560] bg-[#101a2d] p-5 shadow-2xl">
+          <div className="flex items-start justify-between"><div><h2 className="text-base font-semibold text-[#e8f4ff]">Rename project</h2><p className="mt-1 text-xs text-[#91a5c2]">Choose a new name for this project.</p></div><button type="button" onClick={() => setShowRename(false)} disabled={actionBusy} aria-label="Close rename dialog" className="rounded-lg p-2 text-[#91a5c2] hover:bg-[#15223a]"><X size={15} /></button></div>
+          <label className="mt-4 block text-xs font-medium text-[#d7e8ff]">Project name<input autoFocus required maxLength={100} value={renameDraft} onChange={(event) => setRenameDraft(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[#344560] bg-[#0b1425] px-3 text-sm text-[#e8f4ff] outline-none focus:border-[#22c7d7]" /></label>
+          <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={actionBusy} onClick={() => setShowRename(false)} className="rounded-lg px-3 py-2 text-xs text-[#91a5c2] hover:bg-[#15223a]">Cancel</button><button disabled={actionBusy || !renameDraft.trim() || renameDraft.trim() === project.name} className="flex items-center gap-2 rounded-lg bg-[#0ea5c6] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{actionBusy && <LoaderCircle size={13} className="animate-spin" />}{actionBusy ? "Saving..." : "Save name"}</button></div>
+        </form>
+      </div>}
+      {showDeleteConfirm && <div className="fixed inset-0 z-[60] grid place-items-center bg-[#050914]/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !actionBusy) setShowDeleteConfirm(false); }}>
+        <div className="w-full max-w-sm rounded-2xl border border-[#344560] bg-[#101a2d] p-5 shadow-2xl">
+          <div className="flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-red-500/10 text-red-400"><Trash2 size={18} /></span><div><h2 className="text-base font-semibold text-[#e8f4ff]">Delete project?</h2><p className="mt-1 text-xs leading-5 text-[#91a5c2]">You are about to delete <strong className="text-[#d7e8ff]">{project.name}</strong> and its requirements, checkpoints and saved code. This cannot be undone.</p></div></div>
+          <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={actionBusy} onClick={() => setShowDeleteConfirm(false)} className="rounded-lg px-3 py-2 text-xs text-[#91a5c2] hover:bg-[#15223a]">Cancel</button><button type="button" disabled={actionBusy} onClick={() => void confirmDeleteProject()} className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{actionBusy && <LoaderCircle size={13} className="animate-spin" />}{actionBusy ? "Deleting..." : "Delete permanently"}</button></div>
+        </div>
+      </div>}
       {showGitHub && <GitHubDialog projectId={projectId} projectName={project.name} onClose={() => setShowGitHub(false)} />}
     </div>
   );
