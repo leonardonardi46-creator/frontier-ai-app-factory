@@ -1,39 +1,48 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@prisma/adapter-d1", () => ({
-  PrismaD1: class {
-    constructor(readonly binding: unknown) {}
+vi.mock("@prisma/adapter-pg", () => ({
+  PrismaPg: class {
+    constructor(readonly options: unknown) {}
   },
 }));
 
 vi.mock("@/generated/prisma/client", () => ({
   PrismaClient: class {
     constructor(readonly options: unknown) {}
+    $disconnect = vi.fn().mockResolvedValue(undefined);
   },
 }));
 
-vi.mock("@/lib/d1", () => ({
-  getD1Database: vi.fn(),
+vi.mock("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: vi.fn(),
 }));
 
-import { getD1Database } from "@/lib/d1";
+vi.mock("next/server", () => ({
+  after: vi.fn(),
+}));
+
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { after } from "next/server";
 import { getDb } from "@/lib/db";
 
 describe("getDb request isolation", () => {
   beforeEach(() => {
-    vi.mocked(getD1Database).mockReset();
-    vi.mocked(getD1Database).mockReturnValue({ prepare: vi.fn() } as never);
+    vi.mocked(getCloudflareContext).mockReset();
+    vi.mocked(after).mockReset();
+    vi.mocked(getCloudflareContext).mockReturnValue({
+      env: { HYPERDRIVE: { connectionString: "postgresql://frontier:frontier@127.0.0.1:5432/frontier" } },
+    } as never);
   });
 
-  it("creates a fresh Prisma client instead of sharing one across Worker requests", () => {
+  it("creates a fresh Prisma client for each Worker request context", () => {
     const first = getDb();
     const second = getDb();
-
     expect(first).not.toBe(second);
+    expect(after).toHaveBeenCalledTimes(2);
   });
 
-  it("fails closed when the Cloudflare D1 binding is unavailable", () => {
-    vi.mocked(getD1Database).mockReturnValue(null);
-    expect(() => getDb()).toThrow(/D1 binding DB is unavailable/);
+  it("fails closed when the Cloudflare Hyperdrive binding is unavailable", () => {
+    vi.mocked(getCloudflareContext).mockReturnValue({ env: {} } as never);
+    expect(() => getDb()).toThrow(/Hyperdrive binding HYPERDRIVE is unavailable/);
   });
 });
