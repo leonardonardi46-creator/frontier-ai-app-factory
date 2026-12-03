@@ -27,6 +27,15 @@
       "remote": true
     }
   ],
+  // Cloudflare D1 application database (EU jurisdiction).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "frontier-ai-app-factory-db",
+      "database_id": "f7d679db-e785-4240-97b3-c0ba9a16ad38",
+      "migrations_dir": "prisma/d1/migrations"
+    }
+  ],
   // Dedicated private object storage for FRONTIER project attachments.
   "r2_buckets": [
     {
