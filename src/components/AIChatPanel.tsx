@@ -339,6 +339,7 @@ export function AIChatPanel({
         }]);
       }
     } catch (reason) {
+      setInputs((previous) => ({ ...previous, [target]: content }));
       if (files.length) {
         setPendingFiles((previous) => ({
           ...previous,
