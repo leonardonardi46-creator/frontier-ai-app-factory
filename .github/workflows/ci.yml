@@ -82,7 +82,8 @@ jobs:
     steps:
       - name: Report that deployment is not configured
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
-        run: echo "Deploy skipped: no existing CLOUDFLARE_API_TOKEN GitHub secret was found; no token was created."
+        run: |
+          echo "Deploy skipped: no existing CLOUDFLARE_API_TOKEN GitHub secret was found; no token was created."
       - uses: actions/checkout@v4
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
       - uses: actions/setup-node@v4
