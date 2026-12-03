@@ -111,16 +111,33 @@ function GitHubDialog({ projectId, projectName, onClose }: { projectId: string; 
 }
 
 function PreviewFrame({ javascript, error }: { javascript: string; error: string }) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [runtimeError, setRuntimeError] = useState("");
+  useEffect(() => {
+    setRuntimeError("");
+  }, [javascript]);
+  useEffect(() => {
+    function handlePreviewMessage(event: MessageEvent) {
+      if (event.source !== frameRef.current?.contentWindow) return;
+      const data = event.data as { type?: string; message?: string } | null;
+      if (data?.type === "frontier-preview-error") {
+        setRuntimeError((data.message || "Errore JavaScript durante l'avvio dell'app").slice(0, 1200));
+      }
+    }
+    window.addEventListener("message", handlePreviewMessage);
+    return () => window.removeEventListener("message", handlePreviewMessage);
+  }, []);
   const srcDoc = useMemo(() => {
     if (!javascript) return "";
     const encoded = btoa(encodeURIComponent(javascript));
-    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body,#root{margin:0;min-height:100%;font-family:system-ui,sans-serif}</style></head><body><div id="root"></div><script>const payload="${encoded}";const source=decodeURIComponent(atob(payload));const app=document.createElement("script");app.textContent=source;document.body.appendChild(app);</script></body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body,#root{margin:0;min-height:100%;font-family:system-ui,sans-serif}</style></head><body><div id="root"></div><script>function reportPreviewError(message){try{parent.postMessage({type:"frontier-preview-error",message:String(message||"Errore JavaScript").slice(0,1200)},"*")}catch(e){}}window.addEventListener("error",function(event){reportPreviewError(event.message||event.error&&event.error.message)});window.addEventListener("unhandledrejection",function(event){reportPreviewError(event.reason&&event.reason.message||event.reason)});const payload="${encoded}";const source=decodeURIComponent(atob(payload));const app=document.createElement("script");app.textContent=source;document.body.appendChild(app);</script></body></html>`;
   }, [javascript]);
+  const visibleError = error || runtimeError;
   return (
     <div className="relative h-full min-h-[360px] bg-[#101a2d]">
-      {error && <div className="absolute inset-x-3 top-3 z-10"><Alert>{error}</Alert></div>}
-      {!javascript && !error ? <div className="grid h-full min-h-[360px] place-items-center p-8 text-center"><div><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#15223a] text-[#52715e]"><Eye size={19} /></div><p className="mt-3 text-sm font-medium">Preview your app</p><p className="mt-1 text-xs text-[#91a5c2]">Save your code to build a live preview.</p></div></div> :
-        javascript && !error ? <iframe title="Isolated application preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} className="h-full min-h-[360px] w-full border-0 bg-[#101a2d]" /> : null}
+      {visibleError && <div className="absolute inset-x-3 top-3 z-10"><Alert>{visibleError}</Alert></div>}
+      {!javascript && !visibleError ? <div className="grid h-full min-h-[360px] place-items-center p-8 text-center"><div><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#15223a] text-[#52715e]"><Eye size={19} /></div><p className="mt-3 text-sm font-medium">Preview your app</p><p className="mt-1 text-xs text-[#91a5c2]">Save your code to build a live preview.</p></div></div> :
+        javascript && !error ? <iframe ref={frameRef} title="Isolated application preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} className="h-full min-h-[360px] w-full border-0 bg-[#101a2d]" /> : null}
     </div>
   );
 }
