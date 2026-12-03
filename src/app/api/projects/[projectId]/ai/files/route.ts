@@ -35,7 +35,13 @@ function createFixedLengthUpload(stream: ReadableStream<Uint8Array>, expectedByt
     throw new Error("Upload size is outside the permitted range");
   }
   let received = 0;
-  const fixed = new FixedLengthStream(expectedBytes);
+  const FixedLengthStreamConstructor = (globalThis as unknown as {
+    FixedLengthStream: new (length: number) => {
+      readable: ReadableStream<Uint8Array>;
+      writable: WritableStream<Uint8Array>;
+    };
+  }).FixedLengthStream;
+  const fixed = new FixedLengthStreamConstructor(expectedBytes);
   const limited = stream.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       received += chunk.byteLength;
