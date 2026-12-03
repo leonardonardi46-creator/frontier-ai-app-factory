@@ -91,14 +91,15 @@ export async function POST(request: Request, { params }: RouteContext) {
 
         code = await provider.generate({
           ...generationInput,
-          ...(providerName === "nvidia" && attempt === 1
+          ...(providerName === "nvidia"
             ? { model: "nvidia/nemotron-3.5-lightning-30b-a3b" }
             : {}),
           instruction: [
-            "The previous answer was rejected by the TSX compiler. Repair it now.",
-            "Return ONLY one complete, valid TSX source file. Do not use Markdown fences, explanations, imports, require(), dynamic imports, or external packages.",
-            "The file MUST contain exactly one default-exported React component. Use only React globals, standard HTML elements, inline styles, and browser APIs.",
-            "Keep every requested feature. Prefer simple, valid JSX over complex syntax. Close every tag and every brace.",
+            "The previous answer was rejected by the TSX compiler. Repair it now; do not repeat the rejected syntax.",
+            "Return ONLY one complete, valid TSX source file. No Markdown fences, explanations, imports, require(), dynamic imports, external packages, or named exports.",
+            "The file MUST contain exactly one default-exported React component. Use React.useState/React.useEffect if needed; React and ReactDOM are already available globally.",
+            "Use standard HTML elements and inline styles only. Keep the requested features but simplify implementation when needed. Close every JSX tag, brace, and parenthesis.",
+            "Before returning, mentally check the entire TSX file for balanced JSX tags, quotes, braces, parentheses, and valid TypeScript syntax.",
             `Original user request:\n${input.instruction}`,
             `Compiler diagnostic:\n${error.message}`,
             `Previous rejected source:\n${code}`,
