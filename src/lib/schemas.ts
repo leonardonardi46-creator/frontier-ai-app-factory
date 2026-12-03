@@ -36,14 +36,15 @@ export const codeUpdateSchema = z.object({
 
 const nvidiaModelSchema = z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9._/-]+$/);
 
-const chatTurnSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string().trim().min(1).max(8000),
-});
-
 export const attachmentReferenceSchema = z.object({
   pathname: z.string().min(1).max(1024),
   name: z.string().trim().min(1).max(255),
+});
+
+const chatTurnSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(8000),
+  attachments: z.array(attachmentReferenceSchema).max(10).optional().default([]),
 });
 
 export const generateSchema = z.object({
