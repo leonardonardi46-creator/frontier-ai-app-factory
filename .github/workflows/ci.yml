@@ -50,7 +50,11 @@ jobs:
             echo "Container configuration is forbidden in this migration" >&2
             exit 1
           fi
+          # Prove cf:build creates preview assets from a clean checkout, not from the earlier Next.js build.
+          rm -f public/frontier-preview-runtime.js public/esbuild.wasm
           npm run cf:build
+          test -s public/frontier-preview-runtime.js
+          test -s public/esbuild.wasm
           npx wrangler deploy --dry-run --outdir=.wrangler-dry-run
       - name: Integration test Cloudflare workerd runtime (PostgreSQL via Hyperdrive and R2, no deployment)
         run: |
@@ -103,6 +107,27 @@ jobs:
       - name: Deploy to Cloudflare Workers
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         run: npx wrangler deploy
+      - name: Production smoke test (generated app preview assets)
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          PRODUCTION_URL: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
+        run: |
+          set -eu
+          js_status=$(curl --silent --show-error --output /tmp/frontier-preview-runtime.js --write-out '%{http_code}' "$PRODUCTION_URL/frontier-preview-runtime.js")
+          wasm_status=$(curl --silent --show-error --output /tmp/frontier-esbuild.wasm --write-out '%{http_code}' "$PRODUCTION_URL/esbuild.wasm")
+          if [ "$js_status" != "200" ] || [ "$wasm_status" != "200" ]; then
+            echo "Preview asset smoke test failed: runtime HTTP $js_status, esbuild.wasm HTTP $wasm_status"
+            exit 1
+          fi
+          test -s /tmp/frontier-preview-runtime.js
+          grep -q 'createRoot' /tmp/frontier-preview-runtime.js
+          grep -q 'useState' /tmp/frontier-preview-runtime.js
+          wasm_size=$(wc -c < /tmp/frontier-esbuild.wasm)
+          if [ "$wasm_size" -lt 100000 ]; then
+            echo "Preview compiler WebAssembly asset is incomplete: $wasm_size bytes"
+            exit 1
+          fi
+          echo "Production preview assets passed: React runtime and esbuild WebAssembly are publicly served."
       - name: Production smoke test (Worker and Neon via Hyperdrive)
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         env:
