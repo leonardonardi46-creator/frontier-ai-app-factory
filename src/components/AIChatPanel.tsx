@@ -9,7 +9,6 @@ import {
   LoaderCircle,
   Paperclip,
   Send,
-  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -151,10 +150,10 @@ export function AIChatPanel({
   const [inputs, setInputs] = useState<Record<ChatMode, string>>({ build: initialPrompt, chat: "" });
 
   const [buildMessages, setBuildMessages] = useState<Message[]>([
-    { id: "build-welcome", role: "assistant", content: "Descrivi l'app da creare o la modifica da fare. La chat aggiorna il codice e apre l'anteprima." },
+    { id: "build-welcome", role: "assistant", content: "Ciao! Sono FRONTIER Copilot. Puoi farmi domande, allegare file oppure chiedermi di creare e modificare direttamente la tua app." },
   ]);
   const [chatMessages, setChatMessages] = useState<Message[]>([
-    { id: "chat-welcome", role: "assistant", content: "Ciao! Puoi farmi domande, allegare file o chiedermi di generare un'immagine.", mode: "chat" },
+    { id: "chat-welcome", role: "assistant", content: "Ciao! Sono FRONTIER Copilot. Puoi farmi domande, allegare file oppure chiedermi di creare e modificare direttamente la tua app.", mode: "chat" },
   ]);
   const [conversationId, setConversationId] = useState("");
   const conversationIdRef = useRef("");
@@ -240,7 +239,6 @@ export function AIChatPanel({
   }
 
   const nvidiaConfigured = providers.find((item) => item.id === "nvidia")?.configured ?? false;
-  const configuredProvider = providers.find((item) => item.id === provider)?.configured ?? false;
   const allConversationMessages = [...buildMessages, ...chatMessages]
     .filter((message) => message.id !== "build-welcome" && message.id !== "chat-welcome")
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
@@ -356,46 +354,52 @@ export function AIChatPanel({
     setBusy(true);
     setError("");
     try {
-      if (target === "build") {
-        const result = await requestJson<{ code: string }>(`/api/projects/${projectId}/ai`, {
-          method: "POST",
-          body: JSON.stringify({
-            instruction: content,
-            provider,
-            model: selectedModels.build || undefined,
-            visionModel: selectedModels.vision || undefined,
-            currentCode,
-            history: previousMessages.slice(-20).map(({ role, content: text, attachments: previousAttachments }) => ({
-              role, content: text,
-              attachments: previousAttachments?.filter(({ pathname }) => pathname.startsWith(`chat/${projectId}/`)).map(({ pathname, name }) => ({ pathname, name })) ?? [],
-            })),
-            attachments: files.map(({ pathname, name }) => ({ pathname, name })),
-          }),
-        });
+      const history = previousMessages.slice(-19).map(({ role, content: text, attachments: previousAttachments }) => ({
+        role, content: text,
+        attachments: previousAttachments?.filter(({ pathname }) => pathname.startsWith(`chat/${projectId}/`)).map(({ pathname, name }) => ({ pathname, name })) ?? [],
+      }));
+      const result = await requestJson<{ intent: ChatMode; code?: string; message?: string }>(`/api/projects/${projectId}/copilot`, {
+        method: "POST",
+        body: JSON.stringify({
+          message: content,
+          provider,
+          model: selectedModels.build || undefined,
+          chatModel: selectedModels.chat || undefined,
+          visionModel: selectedModels.vision || undefined,
+          currentCode,
+          history,
+          attachments: files.map(({ pathname, name }) => ({ pathname, name })),
+        }),
+      });
+      const routedUserMessage: Message = { ...userMessage, mode: result.intent };
+      let assistantMessage: Message;
+      if (result.intent === "build") {
+        if (!result.code) throw new Error("Il builder non ha restituito il codice aggiornato.");
         await onAppGenerated(result.code);
-        const assistantMessage: Message = { id: createMessageId(), role: "assistant", content: "Codice dell'app aggiornato. Controlla l'anteprima per verificare il risultato.", mode: target, createdAt: messageTimestamp() };
-        const completedBuild = [...nextBuildMessages, assistantMessage];
-        updateMessages("build", () => completedBuild);
-        await persistConversation(completedBuild, nextChatMessages, activeId).catch(() => undefined);
+        assistantMessage = {
+          id: createMessageId(),
+          role: "assistant",
+          content: "Modifica applicata e codice aggiornato. L'anteprima è stata aggiornata: controlla il risultato.",
+          mode: "build",
+          createdAt: messageTimestamp(),
+        };
       } else {
-        const history = [...previousMessages, userMessage].slice(-20).map(({ role, content: text, attachments: previousAttachments }) => ({
-          role, content: text,
-          attachments: previousAttachments?.filter(({ pathname }) => pathname.startsWith(`chat/${projectId}/`)).map(({ pathname, name }) => ({ pathname, name })) ?? [],
-        }));
-        const result = await requestJson<{ message: string }>(`/api/projects/${projectId}/ai/chat`, {
-          method: "POST",
-          body: JSON.stringify({
-            messages: history,
-            model: selectedModels.chat || undefined,
-            visionModel: selectedModels.vision || undefined,
-            attachments: files.map(({ pathname, name }) => ({ pathname, name })),
-          }),
-        });
-        const assistantMessage: Message = { id: createMessageId(), role: "assistant", content: result.message, mode: target, createdAt: messageTimestamp() };
-        const completedChat = [...nextChatMessages, assistantMessage];
-        updateMessages(target, () => completedChat);
-        await persistConversation(nextBuildMessages, completedChat, activeId);
+        assistantMessage = {
+          id: createMessageId(),
+          role: "assistant",
+          content: result.message || "Non è arrivata una risposta dal modello.",
+          mode: "chat",
+          createdAt: messageTimestamp(),
+        };
       }
+      const baseBuild = nextBuildMessages.filter((message) => message.id !== userMessage.id);
+      const baseChat = nextChatMessages.filter((message) => message.id !== userMessage.id);
+      const completedBuild = result.intent === "build" ? [...baseBuild, routedUserMessage, assistantMessage] : baseBuild;
+      const completedChat = result.intent === "chat" ? [...baseChat, routedUserMessage, assistantMessage] : baseChat;
+      setMode(result.intent);
+      updateMessages("build", () => completedBuild);
+      updateMessages("chat", () => completedChat);
+      await persistConversation(completedBuild, completedChat, activeId).catch(() => undefined);
     } catch (reason) {
       setInputs((previous) => ({ ...previous, [target]: content }));
       await persistConversation(nextBuildMessages, nextChatMessages, activeId).catch(() => undefined);
@@ -460,16 +464,15 @@ export function AIChatPanel({
     <section className="flex max-h-[48vh] min-h-[310px] shrink-0 flex-col border-b border-[#dfe7df] bg-[#f7f9f6]">
       <header className="flex shrink-0 items-center justify-between border-b border-[#e2e8e1] px-3 py-2 sm:px-5">
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg bg-[#e9eee8] p-1" role="tablist" aria-label="Modalità chat AI">
-            <button type="button" role="tab" aria-selected={mode === "build"} onClick={() => { setMode("build"); setError(""); }} className={`rounded-md px-3 py-1.5 text-[11px] font-medium ${mode === "build" ? "bg-white text-[#315844] shadow-sm" : "text-[#89938e]"}`}>Costruisci app</button>
-            <button type="button" role="tab" aria-selected={mode === "chat"} onClick={() => { setMode("chat"); setError(""); }} className={`rounded-md px-3 py-1.5 text-[11px] font-medium ${mode === "chat" ? "bg-white text-[#315844] shadow-sm" : "text-[#89938e]"}`}>Chat AI</button>
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg bg-[#e9eee8] px-3 py-1.5 text-[11px] font-semibold text-[#315844]">FRONTIER Copilot</span>
+            <select aria-label="Provider AI per costruire l'app" value={provider} onChange={(event) => onProviderChange(event.target.value as ProviderId)} className="h-8 rounded-lg border border-[#dce5dc] bg-white px-2 text-[10px]">
+              <option value="nvidia">NVIDIA NIM</option>
+              <option value="ollama">Ollama</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+            </select>
           </div>
-          {mode === "build" && <select aria-label="Provider AI per costruire l'app" value={provider} onChange={(event) => onProviderChange(event.target.value as ProviderId)} className="h-8 rounded-lg border border-[#dce5dc] bg-white px-2 text-[10px]">
-            <option value="nvidia">NVIDIA NIM</option>
-            <option value="ollama">Ollama</option>
-            <option value="openai">OpenAI</option>
-            <option value="anthropic">Anthropic</option>
-          </select>}
         </div>
 
         <div className="flex items-center gap-1">
@@ -534,8 +537,7 @@ export function AIChatPanel({
 
       {error && <p role="alert" className="mx-3 mb-1 rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-700 sm:mx-5">{error}</p>}
       {providerError && <p role="alert" className="mx-3 mb-1 rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-700 sm:mx-5">{providerError}</p>}
-      {!providerError && mode === "build" && !configuredProvider && <p className="mx-3 mb-1 text-[10px] text-[#87918b] sm:mx-5">Configura la chiave API del provider selezionato sul server per costruire l&apos;app.</p>}
-      {!providerError && mode === "chat" && !nvidiaConfigured && <p className="mx-3 mb-1 text-[10px] text-[#87918b] sm:mx-5">Configura NVIDIA_API_KEY sul server per usare la chat.</p>}
+      {!providerError && !nvidiaConfigured && <p className="mx-3 mb-1 text-[10px] text-[#87918b] sm:mx-5">Configura NVIDIA_API_KEY sul server: serve per comprendere automaticamente se vuoi una risposta o una modifica all&apos;app.</p>}
       {attachments.length > 0 && <div className="mx-auto flex w-full max-w-4xl flex-wrap gap-1 px-3 pb-1 sm:px-5">
         {attachments.map((attachment) => <span key={attachment.pathname} className="inline-flex max-w-full items-center gap-1 rounded-md border border-[#dce5dc] bg-white px-2 py-1 text-[10px] text-[#56665b]">
           <Paperclip size={10} /><span className="max-w-40 truncate">{attachment.name}</span><span className="text-[#909a93]">{formatSize(attachment.size)}</span>
@@ -561,12 +563,12 @@ export function AIChatPanel({
           maxLength={8000}
           disabled={busy || Boolean(uploading)}
           className="min-h-9 min-w-0 flex-1 resize-y rounded-xl border border-[#dce5dc] bg-white px-3 py-2 text-xs leading-5 focus:border-[#7c9b83] focus:ring-[#7c9b83]/10 disabled:bg-[#f0f2ef]"
-          placeholder={mode === "build" ? "Descrivi l'app o la modifica da realizzare…" : "Scrivi una domanda…"}
+          placeholder="Chiedi qualcosa oppure descrivi una modifica da applicare all'app…"
         />
         <button type="button" disabled={!inputs[mode].trim() || busy || Boolean(uploading) || !nvidiaConfigured} onClick={() => void generateImage()} title={!nvidiaConfigured ? "Configura NVIDIA_API_KEY sul server" : "Genera un'immagine con NVIDIA"} className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#dce5dc] bg-white px-2 text-[10px] font-medium text-[#52685a] disabled:opacity-50"><ImagePlus size={14} /><span className="hidden sm:inline">Immagine</span></button>
-        <button type="submit" disabled={!inputs[mode].trim() || busy || Boolean(uploading) || (mode === "build" ? !configuredProvider : !nvidiaConfigured)} title={mode === "build" && !configuredProvider ? `Configura la chiave API per ${provider}` : ""} className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#214f40] px-3 text-xs font-medium text-white disabled:bg-[#9aada0]">
-          {busy ? <LoaderCircle size={13} className="animate-spin" /> : mode === "build" ? <Sparkles size={13} /> : <Send size={13} />}
-          <span className="hidden sm:inline">{mode === "build" ? "Crea" : "Invia"}</span>
+        <button type="submit" disabled={!inputs[mode].trim() || busy || Boolean(uploading) || !nvidiaConfigured} title={!nvidiaConfigured ? "Configura NVIDIA_API_KEY sul server" : ""} className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#214f40] px-3 text-xs font-medium text-white disabled:bg-[#9aada0]">
+          {busy ? <LoaderCircle size={13} className="animate-spin" /> : <Send size={13} />}
+          <span className="hidden sm:inline">Invia</span>
         </button>
       </form>
       <p className="px-3 pb-2 text-center text-[9px] text-[#89938e] sm:px-5">
