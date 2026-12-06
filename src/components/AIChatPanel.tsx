@@ -9,7 +9,6 @@ import {
   LoaderCircle,
   Paperclip,
   Send,
-  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -240,7 +239,6 @@ export function AIChatPanel({
   }
 
   const nvidiaConfigured = providers.find((item) => item.id === "nvidia")?.configured ?? false;
-  const configuredProvider = providers.find((item) => item.id === provider)?.configured ?? false;
   const allConversationMessages = [...buildMessages, ...chatMessages]
     .filter((message) => message.id !== "build-welcome" && message.id !== "chat-welcome")
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
