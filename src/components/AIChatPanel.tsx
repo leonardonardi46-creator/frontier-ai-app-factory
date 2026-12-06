@@ -537,7 +537,7 @@ export function AIChatPanel({
 
       {error && <p role="alert" className="mx-3 mb-1 rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-700 sm:mx-5">{error}</p>}
       {providerError && <p role="alert" className="mx-3 mb-1 rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-700 sm:mx-5">{providerError}</p>}
-      {!providerError && !nvidiaConfigured && <p className="mx-3 mb-1 text-[10px] text-[#87918b] sm:mx-5">Configura NVIDIA_API_KEY sul server: serve per comprendere automaticamente se vuoi una risposta o una modifica all'app.</p>}
+      {!providerError && !nvidiaConfigured && <p className="mx-3 mb-1 text-[10px] text-[#87918b] sm:mx-5">Configura NVIDIA_API_KEY sul server: serve per comprendere automaticamente se vuoi una risposta o una modifica all&apos;app.</p>}
       {attachments.length > 0 && <div className="mx-auto flex w-full max-w-4xl flex-wrap gap-1 px-3 pb-1 sm:px-5">
         {attachments.map((attachment) => <span key={attachment.pathname} className="inline-flex max-w-full items-center gap-1 rounded-md border border-[#dce5dc] bg-white px-2 py-1 text-[10px] text-[#56665b]">
           <Paperclip size={10} /><span className="max-w-40 truncate">{attachment.name}</span><span className="text-[#909a93]">{formatSize(attachment.size)}</span>
