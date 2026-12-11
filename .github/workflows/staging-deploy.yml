@@ -78,3 +78,5 @@ jobs:
             }
             console.log("Staging Worker and NVIDIA provider configuration verified.");
           '
+      - name: Run authenticated staging functional tests
+        run: node scripts/staging-smoke-test.mjs
