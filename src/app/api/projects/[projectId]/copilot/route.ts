@@ -75,7 +75,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "NVIDIA_API_KEY is not configured" }, { status: 503 });
     }
 
-    const forcedBuild = explicitBuildIntent(input.message);\n    const classification = forcedBuild ? "build" : await new NvidiaProvider().chat([
+    const forcedBuild = explicitBuildIntent(input.message);
+    const classification = forcedBuild ? "build" : await new NvidiaProvider().chat([
       {
         role: "system",
         content: [
