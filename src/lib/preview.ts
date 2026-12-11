@@ -1,12 +1,12 @@
 import { transform } from "sucrase";
 
-const forbiddenImport = /^\s*import\b|\bimport\s*\(|\bexport\s+(?:\{|\*)[\s\S]*?\s+from\s*["\x27]/m;
+const forbiddenImport = /^\s*import\b|\bimport\s*\(|\bexport\s+(?:\{|\*)[\s\S]*?\s+from\s+["']/m;
 
 export function normalizePreviewSource(code: string) {
   return code
     .normalize("NFKC")
     .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
-    .replace(/\p{Zs}/gu, " ")
+    .replace(/[ \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, " ")
     .replace(/\r\n?/g, "\n")
     .trim();
 }
