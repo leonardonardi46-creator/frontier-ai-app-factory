@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { chromium } from "playwright";
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
 
 const { Pool } = pg;
 const origin = "https://frontier-ai-app-factory-staging.n8k7btm4s6.workers.dev";
