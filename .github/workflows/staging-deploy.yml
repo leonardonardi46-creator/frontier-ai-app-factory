@@ -82,7 +82,9 @@ jobs:
         run: node scripts/staging-smoke-test.mjs
       - name: Install isolated browser test runtime
         run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
+          npm install --prefix /tmp/frontier-playwright --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1
+          /tmp/frontier-playwright/node_modules/.bin/playwright install --with-deps chromium
       - name: Verify Copilot builder and live preview in a real browser
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/frontier-playwright/node_modules/playwright/index.mjs
         run: node scripts/staging-browser-test.mjs
