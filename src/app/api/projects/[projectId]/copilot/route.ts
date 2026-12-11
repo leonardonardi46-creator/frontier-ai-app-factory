@@ -34,13 +34,13 @@ const copilotSchema = z.object({
 });
 
 function explicitBuildIntent(message: string) {
-  const normalized = message.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+  const normalized = message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const patterns = [
-    /\\b(create|build|generate|make|develop|implement|code|write)\\b.{0,100}\\b(app|application|website|web ?app|page|component|dashboard|interface|ui|project|feature)\\b/,
-    /\\b(edit|change|modify|fix|repair|refactor|redesign|update|add|remove)\\b.{0,120}\\b(app|application|website|page|component|dashboard|interface|ui|code|project|feature)\\b/,
-    /\\b(crea|creare|costruisci|costruire|genera|generare|realizza|realizzare|sviluppa|sviluppare|implementa|implementare|programma|programmare|scrivi|scrivere)\\b.{0,100}\\b(app|applicazione|sito|pagina|componente|dashboard|interfaccia|funzionalita|progetto|codice)\\b/,
-    /\\b(modifica|modificare|cambia|cambiare|correggi|correggere|ripara|riparare|aggiungi|aggiungere|rimuovi|rimuovere|ridisegna|ridisegnare|aggiorna|aggiornare)\\b.{0,120}\\b(app|applicazione|sito|pagina|componente|dashboard|interfaccia|codice|progetto|funzionalita)\\b/,
-    /\\b(react|html|css|javascript|typescript|tsx)\\b.{0,80}\\b(component|app|application|website|page|code|counter|componente|applicazione|sito|pagina|codice|contatore)\\b/,
+    /\b(create|build|generate|make|develop|implement|code|write)\b.{0,100}\b(app|application|website|web ?app|page|component|dashboard|interface|ui|project|feature)\b/,
+    /\b(edit|change|modify|fix|repair|refactor|redesign|update|add|remove)\b.{0,120}\b(app|application|website|page|component|dashboard|interface|ui|code|project|feature)\b/,
+    /\b(crea|creare|costruisci|costruire|genera|generare|realizza|realizzare|sviluppa|sviluppare|implementa|implementare|programma|programmare|scrivi|scrivere)\b.{0,100}\b(app|applicazione|sito|pagina|componente|dashboard|interfaccia|funzionalita|progetto|codice)\b/,
+    /\b(modifica|modificare|cambia|cambiare|correggi|correggere|ripara|riparare|aggiungi|aggiungere|rimuovi|rimuovere|ridisegna|ridisegnare|aggiorna|aggiornare)\b.{0,120}\b(app|applicazione|sito|pagina|componente|dashboard|interfaccia|codice|progetto|funzionalita)\b/,
+    /\b(react|html|css|javascript|typescript|tsx)\b.{0,80}\b(component|app|application|website|page|code|counter|componente|applicazione|sito|pagina|codice|contatore)\b/,
   ];
   return patterns.some((pattern) => pattern.test(normalized));
 }
