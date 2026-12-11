@@ -80,3 +80,9 @@ jobs:
           '
       - name: Run authenticated staging functional tests
         run: node scripts/staging-smoke-test.mjs
+      - name: Install isolated browser test runtime
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Verify Copilot builder and live preview in a real browser
+        run: node scripts/staging-browser-test.mjs
