@@ -59,11 +59,30 @@ try {
   await context.addCookies([{ name: cookieName, value: cookieValue, url: origin, httpOnly: true, secure: true, sameSite: "Lax" }]);
   const page = await context.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  page.on("requestfailed", (request) => failedRequests.push(request.method() + " " + request.url() + " :: " + (request.failure()?.errorText || "failed")));
 
   const prompt = "Crea direttamente una piccola app contatore React funzionante. Deve mostrare il titolo esatto 'FRONTIER UI TEST', il numero iniziale 0 e due pulsanti con testo esatto 'Incrementa' e 'Azzera'. Quando premo Incrementa il numero aumenta di uno; quando premo Azzera torna a zero. Restituisci il codice completo e assicurati che l'anteprima sia utilizzabile.";
-  await page.goto(origin + "/projects/" + projectId + "?ai=build&prompt=" + encodeURIComponent(prompt), { waitUntil: "domcontentloaded", timeout: 60_000 });
-  await page.locator('iframe[title="Isolated application preview"]').waitFor({ state: "attached", timeout: 180_000 });
+  const navigation = await page.goto(origin + "/projects/" + projectId + "?ai=build&prompt=" + encodeURIComponent(prompt), { waitUntil: "domcontentloaded", timeout: 60_000 });
+  console.log("BROWSER_NAVIGATION status=" + (navigation?.status() ?? "none") + " url=" + page.url() + " title=" + await page.title());
+
+  try {
+    await page.locator('button[aria-label="Project actions"]').waitFor({ state: "visible", timeout: 30_000 });
+  } catch {
+    const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 2500);
+    throw new Error("Authenticated project editor did not load. url=" + page.url() + " body=" + body + " pageErrors=" + pageErrors.join(" | ") + " consoleErrors=" + consoleErrors.slice(-12).join(" | ") + " failedRequests=" + failedRequests.slice(-12).join(" | "));
+  }
+
+  try {
+    await page.locator('iframe[title="Isolated application preview"]').waitFor({ state: "attached", timeout: 180_000 });
+  } catch {
+    const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 3500);
+    const alerts = await page.locator('[role="alert"]').allTextContents().catch(() => []);
+    throw new Error("Copilot did not open the live preview. url=" + page.url() + " alerts=" + alerts.join(" | ") + " body=" + body + " pageErrors=" + pageErrors.join(" | ") + " consoleErrors=" + consoleErrors.slice(-20).join(" | ") + " failedRequests=" + failedRequests.slice(-20).join(" | "));
+  }
   const preview = page.frameLocator('iframe[title="Isolated application preview"]');
   await preview.getByText("FRONTIER UI TEST", { exact: true }).waitFor({ state: "visible", timeout: 180_000 });
   await preview.getByRole("button", { name: "Incrementa", exact: true }).waitFor({ state: "visible", timeout: 60_000 });
