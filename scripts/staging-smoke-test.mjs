@@ -67,6 +67,13 @@ try {
   ensure(aiTest.data.ok === true && Boolean(aiTest.data.model), "NVIDIA inference verification failed");
   console.log("PASS NVIDIA authenticated inference: " + aiTest.data.model);
 
+  const login = await request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  ensure(login.data.user?.id === userId, "PostgreSQL-backed password login failed");
+  console.log("PASS PostgreSQL-backed password registration and login");
+
   const created = await request("/api/projects", {
     method: "POST",
     body: JSON.stringify({ name: "FRONTIER staging smoke test", description: "Disposable automated staging test" }),

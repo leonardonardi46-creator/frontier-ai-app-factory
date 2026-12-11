@@ -1,10 +1,10 @@
-import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { createSession, isSameOrigin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson } from "@/lib/http";
 import { credentialsSchema } from "@/lib/schemas";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { hashPassword } from "@/lib/password";
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (limited) return limited;
   try {
     const { email, password } = credentialsSchema.parse(await readJson(request));
-    const passwordHash = await hash(password, 12);
+    const passwordHash = await hashPassword(password);
     const user = await getDb().user.create({
       data: { email, passwordHash },
       select: { id: true, email: true, role: true },

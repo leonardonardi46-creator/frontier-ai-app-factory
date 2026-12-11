@@ -40,6 +40,13 @@ try {
   });
   userId = registered.data.user?.id;
   ensure(Boolean(userId), "Disposable UI test account registration failed");
+
+  const authenticated = await api("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  ensure(authenticated.data.user?.id === userId, "PostgreSQL-backed password login failed");
+  console.log("PASS browser test account registration and login");
   const cookies = registered.response.headers.getSetCookie?.() ?? [registered.response.headers.get("set-cookie") || ""];
   const sessionCookie = cookies.map((value) => value.split(";")[0]).find((value) => value && !value.startsWith("Path="));
   ensure(Boolean(sessionCookie && sessionCookie.includes("=")), "Registration did not return a session cookie");
