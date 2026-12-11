@@ -63,9 +63,9 @@ try {
 
   const prompt = "Crea direttamente una piccola app contatore React funzionante. Deve mostrare il titolo esatto 'FRONTIER UI TEST', il numero iniziale 0 e due pulsanti con testo esatto 'Incrementa' e 'Azzera'. Quando premo Incrementa il numero aumenta di uno; quando premo Azzera torna a zero. Restituisci il codice completo e assicurati che l'anteprima sia utilizzabile.";
   await page.goto(origin + "/projects/" + projectId + "?ai=build&prompt=" + encodeURIComponent(prompt), { waitUntil: "domcontentloaded", timeout: 60_000 });
-  await page.getByText("FRONTIER UI TEST", { exact: true }).waitFor({ state: "visible", timeout: 180_000 });
-
+  await page.locator('iframe[title="Isolated application preview"]').waitFor({ state: "attached", timeout: 180_000 });
   const preview = page.frameLocator('iframe[title="Isolated application preview"]');
+  await preview.getByText("FRONTIER UI TEST", { exact: true }).waitFor({ state: "visible", timeout: 180_000 });
   await preview.getByRole("button", { name: "Incrementa", exact: true }).waitFor({ state: "visible", timeout: 60_000 });
   await preview.getByRole("button", { name: "Azzera", exact: true }).waitFor({ state: "visible", timeout: 30_000 });
   const count = preview.getByText("0", { exact: true });
