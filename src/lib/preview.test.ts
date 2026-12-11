@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { PreviewCompileError, validatePreviewSource } from "@/lib/preview";
+import { normalizePreviewSource, PreviewCompileError, validatePreviewSource } from "@/lib/preview";
 
 describe("validatePreviewSource", () => {
   it("accepts a self-contained default-exported TSX component", () => {
-    expect(() => validatePreviewSource("export default function App() { return <main>OK</main>; }" )).not.toThrow();
+    expect(() => validatePreviewSource("export default function App() { return <main>OK</main>; }")).not.toThrow();
+  });
+
+  it("normalizes invisible Unicode separators around JavaScript keywords", () => {
+    const source = "export\\u200B\\u00A0default function App() { return <main>OK</main>; }";
+    expect(normalizePreviewSource(source)).toContain("export default");
+    expect(() => validatePreviewSource(source)).not.toThrow();
+  });
+
+  it("removes a leading BOM and normalizes compatibility whitespace", () => {
+    const source = "\\uFEFFexport\\u00A0default function App() { return <main>OK</main>; }";
+    expect(normalizePreviewSource(source)).toBe("export default function App() { return <main>OK</main>; }");
+    expect(() => validatePreviewSource(source)).not.toThrow();
   });
 
   it("rejects external imports", () => {
