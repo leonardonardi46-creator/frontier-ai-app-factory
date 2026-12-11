@@ -5,7 +5,7 @@ import { AIProviderError, createAIProvider, isOllamaAvailable } from "@/lib/ai/p
 import { getDb } from "@/lib/db";
 import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
-import { validatePreviewSource, PreviewCompileError } from "@/lib/preview";
+import { normalizePreviewSource, validatePreviewSource, PreviewCompileError } from "@/lib/preview";
 import { generateSchema } from "@/lib/schemas";
 import { PROJECT_STARTER_CODE } from "@/lib/project-template";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -73,7 +73,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       visionModel: input.visionModel || savedModels?.vision || undefined,
     };
     const provider = createAIProvider(providerName);
-    let code = await provider.generate(generationInput);
+    let code = normalizePreviewSource(await provider.generate(generationInput));
     if (code.length > 500_000) {
       return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
     }
@@ -90,7 +90,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         validationError = error;
         if (attempt === maxRepairAttempts) break;
 
-        code = await provider.generate({
+        code = normalizePreviewSource(await provider.generate({
           ...generationInput,
           ...(providerName === "nvidia"
             ? { model: "nvidia/nemotron-3.5-lightning-30b-a3b" }
@@ -107,7 +107,7 @@ export async function POST(request: Request, { params }: RouteContext) {
           ].join("\n\n"),
           currentCode: code,
           history: [],
-        });
+        }));
         if (code.length > 500_000) {
           return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
         }

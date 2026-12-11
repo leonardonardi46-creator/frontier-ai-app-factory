@@ -130,6 +130,9 @@ function PreviewFrame({ projectId, javascript, error, onRepair, repairing }: { p
     window.addEventListener("message", handlePreviewMessage);
     return () => window.removeEventListener("message", handlePreviewMessage);
   }, [projectId]);
+  useEffect(() => {
+    setRuntimeError("");
+  }, [javascript]);
   const srcDoc = useMemo(() => {
     if (!javascript) return "";
     const encoded = btoa(encodeURIComponent(javascript));

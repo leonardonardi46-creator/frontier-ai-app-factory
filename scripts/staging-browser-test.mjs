@@ -1,0 +1,120 @@
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
+
+const { Pool } = pg;
+const origin = "https://frontier-ai-app-factory-staging.n8k7btm4s6.workers.dev";
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+const email = "staging-ui-" + randomUUID() + "@example.test";
+const password = "FRONTIER-staging-ui-" + randomUUID() + "-Aa9!";
+let userId;
+let browser;
+
+function ensure(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(origin + path, {
+    ...options,
+    headers: {
+      Origin: origin,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {}),
+    },
+    signal: AbortSignal.timeout(180_000),
+  });
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw: raw.slice(0, 500) }; }
+  if (!response.ok) throw new Error(path + " returned HTTP " + response.status + ": " + (data.error || data.raw || "request failed"));
+  return { response, data };
+}
+
+try {
+  ensure(Boolean(process.env.DATABASE_URL), "DATABASE_URL is required for disposable staging cleanup");
+
+  const registered = await api("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  userId = registered.data.user?.id;
+  ensure(Boolean(userId), "Disposable UI test account registration failed");
+
+  const authenticated = await api("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  ensure(authenticated.data.user?.id === userId, "PostgreSQL-backed password login failed");
+  console.log("PASS browser test account registration and login");
+  const cookies = registered.response.headers.getSetCookie?.() ?? [registered.response.headers.get("set-cookie") || ""];
+  const sessionCookie = cookies.map((value) => value.split(";")[0]).find((value) => value && !value.startsWith("Path="));
+  ensure(Boolean(sessionCookie && sessionCookie.includes("=")), "Registration did not return a session cookie");
+  const [cookieName, ...cookieValueParts] = sessionCookie.split("=");
+  const cookieValue = cookieValueParts.join("=");
+
+  const created = await api("/api/projects", {
+    method: "POST",
+    headers: { Cookie: sessionCookie },
+    body: JSON.stringify({ name: "FRONTIER visual smoke test", description: "Disposable browser test for Copilot builder and live preview." }),
+  });
+  const projectId = created.data.project?.id;
+  ensure(Boolean(projectId), "Disposable project creation failed");
+
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await context.addCookies([{ name: cookieName, value: cookieValue, url: origin, httpOnly: true, secure: true, sameSite: "Lax" }]);
+  const page = await context.newPage();
+  const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  page.on("requestfailed", (request) => failedRequests.push(request.method() + " " + request.url() + " :: " + (request.failure()?.errorText || "failed")));
+
+  const prompt = "Crea direttamente una piccola app contatore React funzionante. Deve mostrare il titolo esatto 'FRONTIER UI TEST', il numero iniziale 0 e due pulsanti con testo esatto 'Incrementa' e 'Azzera'. Quando premo Incrementa il numero aumenta di uno; quando premo Azzera torna a zero. Restituisci il codice completo e assicurati che l'anteprima sia utilizzabile.";
+  const navigation = await page.goto(origin + "/projects/" + projectId + "?ai=build&prompt=" + encodeURIComponent(prompt), { waitUntil: "domcontentloaded", timeout: 60_000 });
+  console.log("BROWSER_NAVIGATION status=" + (navigation?.status() ?? "none") + " url=" + page.url() + " title=" + await page.title());
+
+  try {
+    await page.locator('button[aria-label="Project actions"]').waitFor({ state: "visible", timeout: 30_000 });
+  } catch {
+    const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 2500);
+    throw new Error("Authenticated project editor did not load. url=" + page.url() + " body=" + body + " pageErrors=" + pageErrors.join(" | ") + " consoleErrors=" + consoleErrors.slice(-12).join(" | ") + " failedRequests=" + failedRequests.slice(-12).join(" | "));
+  }
+
+  try {
+    await page.locator('iframe[title="Isolated application preview"]').waitFor({ state: "attached", timeout: 180_000 });
+  } catch {
+    const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 3500);
+    const alerts = await page.locator('[role="alert"]').allTextContents().catch(() => []);
+    throw new Error("Copilot did not open the live preview. url=" + page.url() + " alerts=" + alerts.join(" | ") + " body=" + body + " pageErrors=" + pageErrors.join(" | ") + " consoleErrors=" + consoleErrors.slice(-20).join(" | ") + " failedRequests=" + failedRequests.slice(-20).join(" | "));
+  }
+  const preview = page.frameLocator('iframe[title="Isolated application preview"]');
+  await preview.getByText("FRONTIER UI TEST", { exact: true }).waitFor({ state: "visible", timeout: 180_000 });
+  await preview.getByRole("button", { name: "Incrementa", exact: true }).waitFor({ state: "visible", timeout: 60_000 });
+  await preview.getByRole("button", { name: "Azzera", exact: true }).waitFor({ state: "visible", timeout: 30_000 });
+  const count = preview.getByText("0", { exact: true });
+  await count.waitFor({ state: "visible", timeout: 30_000 });
+  await preview.getByRole("button", { name: "Incrementa", exact: true }).click();
+  await preview.getByText("1", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
+  await preview.getByRole("button", { name: "Azzera", exact: true }).click();
+  await preview.getByText("0", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
+
+  ensure(pageErrors.length === 0, "Browser reported uncaught page errors: " + pageErrors.join(" | "));
+  const persisted = await api("/api/projects/" + projectId, { headers: { Cookie: sessionCookie } });
+  ensure(typeof persisted.data.project?.currentCode === "string" && persisted.data.project.currentCode.length > 100,
+    "Generated source was not persisted after the browser build");
+  console.log("PASS browser: authenticated project editor loaded");
+  console.log("PASS browser: Copilot build request populated editor and opened live preview");
+  console.log("PASS browser: generated counter buttons increment and reset correctly");
+  console.log("PASS browser: generated source persisted in staging Neon");
+  console.log("STAGING_BROWSER_UI_TEST=PASS");
+} finally {
+  if (browser) await browser.close().catch(() => undefined);
+  if (userId) {
+    await pool.query('DELETE FROM "User" WHERE id = $1', [userId]);
+    console.log("PASS cleanup: disposable UI test account and dependent records deleted");
+  }
+  await pool.end();
+}
