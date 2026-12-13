@@ -6,7 +6,9 @@ export function normalizePreviewSource(code: string) {
   return code
     .normalize("NFKC")
     .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
-    .replace(/[ \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, " ")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\p{Zs}/gu, " ")
+    .replace(/[\u2028\u2029]/g, "\n")
     .replace(/\r\n?/g, "\n")
     .trim();
 }
