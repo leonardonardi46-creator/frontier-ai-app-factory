@@ -18,6 +18,12 @@ describe("validatePreviewSource", () => {
     expect(() => validatePreviewSource(source)).not.toThrow();
   });
 
+  it("removes Unicode format controls and normalizes all Unicode space separators", () => {
+    const source = "\u200Eexport\u2061\u202Fdefault\u2028function App() { return <main>OK</main>; }";
+    expect(normalizePreviewSource(source)).toBe("export default\nfunction App() { return <main>OK</main>; }");
+    expect(() => validatePreviewSource(source)).not.toThrow();
+  });
+
   it("rejects external imports", () => {
     expect(() => validatePreviewSource('import React from "react"; export default function App() { return <main />; }'))
       .toThrow(PreviewCompileError);
