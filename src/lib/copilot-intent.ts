@@ -13,7 +13,11 @@ const chatPatterns = [
 
 export function getExplicitCopilotIntent(message: string): "build" | "chat" | null {
   const normalized = message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (buildPatterns.some((pattern) => pattern.test(normalized))) return "build";
+  const positiveBuildText = normalized.replace(
+    /\b(?:non|not|never|don't|do not|without|senza)\s+(?:(?:voglio|vorrei|want to|need to|please|devi|dovresti)\s+)?(?:create|build|generate|make|develop|implement|code|write|edit|change|modify|fix|repair|refactor|redesign|update|add|remove|crea|creare|costruisci|costruire|genera|generare|realizza|realizzare|sviluppa|sviluppare|implementa|implementare|programma|programmare|scrivi|scrivere|modifica|modificare|cambia|cambiare|correggi|correggere|ripara|riparare|aggiungi|aggiungere|rimuovi|rimuovere|ridisegna|ridisegnare|aggiorna|aggiornare)\b/gi,
+    " ",
+  );
+  if (buildPatterns.some((pattern) => pattern.test(positiveBuildText))) return "build";
   if (chatPatterns.some((pattern) => pattern.test(normalized))) return "chat";
   return null;
 }

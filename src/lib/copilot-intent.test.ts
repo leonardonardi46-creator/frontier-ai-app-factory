@@ -12,6 +12,10 @@ describe("getExplicitCopilotIntent", () => {
     expect(getExplicitCopilotIntent("Riassumi il contenuto del documento allegato.")).toBe("chat");
   });
 
+  it("treats a negated app-change instruction as chat when the request is to read a file", () => {
+    expect(getExplicitCopilotIntent("Leggi il file allegato e rispondi riportando il codice. Non modificare il progetto.")).toBe("chat");
+  });
+
   it("does not override an explicit app change with a chat verb", () => {
     expect(getExplicitCopilotIntent("Leggi il file e aggiungi il suo contenuto all'app")).toBe("build");
   });
