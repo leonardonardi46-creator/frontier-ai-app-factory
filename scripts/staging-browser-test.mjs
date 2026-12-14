@@ -86,17 +86,17 @@ try {
   const homeChatPrompt = "Spiegami in modo semplice la differenza tra un database relazionale e uno a documenti.";
   await homeComposer.fill(homeChatPrompt);
   const homeCopilotResponsePromise = page.waitForResponse((response) =>
-    /\\/api\\/projects\\/[^/]+\\/copilot$/.test(new URL(response.url()).pathname) && response.request().method() === "POST",
+    new URL(response.url()).pathname.includes("/api/projects/") && new URL(response.url()).pathname.endsWith("/copilot") && response.request().method() === "POST",
     { timeout: 120_000 },
   );
   await page.getByRole("button", { name: "Invia a FRONTIER Copilot" }).click();
   const homeCopilotResponse = await homeCopilotResponsePromise;
-  const homeCopilotPayload = await homeCopilotResponse.json().catch(() => ({}));
+    new URL(response.url()).pathname.includes("/api/projects/") && new URL(response.url()).pathname.endsWith("/copilot") && response.request().method() === "POST",
   ensure(homeCopilotResponse.ok() && homeCopilotPayload.intent === "chat" && typeof homeCopilotPayload.message === "string",
     "The unified home composer did not automatically route a normal question to chat: HTTP " + homeCopilotResponse.status() + " " + JSON.stringify(homeCopilotPayload).slice(0, 1000));
-  const homeProjectMatch = page.url().match(/\\/projects\\/([^/?]+)/);
+  const homeProjectMatch = new URL(page.url()).pathname.split("/").filter(Boolean)[1];
   ensure(Boolean(homeProjectMatch), "The unified home composer did not open its conversation workspace");
-  const homeHistory = await api("/api/ai/conversations?projectId=" + encodeURIComponent(homeProjectMatch[1]), { headers: { Cookie: sessionCookie } });
+  const homeHistory = await api("/api/ai/conversations?projectId=" + encodeURIComponent(homeProjectMatch), { headers: { Cookie: sessionCookie } });
   ensure(homeHistory.data.conversations?.length === 1 && homeHistory.data.conversations[0].messages.some((message) => message.mode === "chat" && message.content.includes(homeChatPrompt)),
     "The initial home chat turn was not persisted in the project conversation");
   console.log("PASS browser: one home composer automatically routed a normal question to chat and persisted it");
