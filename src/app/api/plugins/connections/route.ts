@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
