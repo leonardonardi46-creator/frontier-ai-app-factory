@@ -68,6 +68,12 @@ try {
   const pageErrors = [];
   const consoleErrors = [];
   const failedRequests = [];
+  const conversationWrites = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/api/ai/conversations") && response.request().method() === "PUT") {
+      conversationWrites.push(response);
+    }
+  });
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("requestfailed", (request) => failedRequests.push(request.method() + " " + request.url() + " :: " + (request.failure()?.errorText || "failed")));
@@ -156,9 +162,16 @@ try {
     throw new Error("Copilot returned HTTP 200 but the expected attachment answer was not rendered. alerts=" + alerts.join(" | ") + " log=" + logText);
   }
 
+  await page.waitForTimeout(1200);
+  const writeDiagnostics = await Promise.all(conversationWrites.map(async (response) => ({
+    status: response.status(),
+    body: (await response.text().catch(() => "")).slice(0, 800),
+  })));
+  console.log("BROWSER_CONVERSATION_WRITES=" + JSON.stringify(writeDiagnostics));
   const savedHistory = await api("/api/ai/conversations", { headers: { Cookie: sessionCookie } });
+  console.log("BROWSER_CONVERSATION_COUNT=" + (savedHistory.data.conversations?.length ?? "invalid"));
   ensure(Array.isArray(savedHistory.data.conversations) && savedHistory.data.conversations.length === 1,
-    "Unified Copilot conversation was not persisted to Neon");
+    "Unified Copilot conversation was not persisted to Neon; writes=" + JSON.stringify(writeDiagnostics));
   const savedConversation = savedHistory.data.conversations[0];
   const savedModes = new Set(savedConversation.messages.map((message) => message.mode));
   ensure(savedModes.has("build") && savedModes.has("chat"),
