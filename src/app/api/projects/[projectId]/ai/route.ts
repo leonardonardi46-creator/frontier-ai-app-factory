@@ -18,7 +18,7 @@ function previewSourceDiagnostics(source: string) {
   return {
     length: source.length,
     exportTokenFound: exportIndex >= 0,
-    defaultExportPatternFound: /\\bexport\\s+default\\b/.test(source),
+    defaultExportPatternFound: /\bexport\s+default\b/.test(source),
     sampleCodePoints: Array.from(source.slice(start, start + 64)).map((character) =>
       "U+" + (character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0"),
     ),
