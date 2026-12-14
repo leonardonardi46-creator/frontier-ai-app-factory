@@ -55,7 +55,9 @@ function normalizeOperation(path: string, operationId: string, summary: string, 
     const location = parameter.in;
     const schema = record(parameter.schema);
     if (schema.type !== undefined && !["string", "number", "integer", "boolean"].includes(String(schema.type))) throw new Error("Sono supportati solo parametri OpenAPI scalari.");
-    const type = schema.type === "number" || schema.type === "integer" || schema.type === "boolean" ? schema.type : "string";
+    const rawType = schema.type ?? parameter.type;
+    if (rawType !== undefined && !["string", "number", "integer", "boolean"].includes(String(rawType))) throw new Error("Sono supportati solo parametri OpenAPI scalari.");
+    const type = rawType === "number" || rawType === "integer" || rawType === "boolean" ? rawType : "string";
     if (!/^[A-Za-z][A-Za-z0-9_.-]{0,60}$/.test(name) || (location !== "path" && location !== "query")) {
       throw new Error("Sono supportati solo parametri path/query con nomi semplici.");
     }
