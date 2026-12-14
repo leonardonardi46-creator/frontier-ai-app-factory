@@ -91,7 +91,7 @@ try {
   );
   await page.getByRole("button", { name: "Invia a FRONTIER Copilot" }).click();
   const homeCopilotResponse = await homeCopilotResponsePromise;
-    new URL(response.url()).pathname.includes("/api/projects/") && new URL(response.url()).pathname.endsWith("/copilot") && response.request().method() === "POST",
+  const homeCopilotPayload = await homeCopilotResponse.json().catch(() => ({}));
   ensure(homeCopilotResponse.ok() && homeCopilotPayload.intent === "chat" && typeof homeCopilotPayload.message === "string",
     "The unified home composer did not automatically route a normal question to chat: HTTP " + homeCopilotResponse.status() + " " + JSON.stringify(homeCopilotPayload).slice(0, 1000));
   const homeProjectMatch = new URL(page.url()).pathname.split("/").filter(Boolean)[1];
