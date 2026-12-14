@@ -68,6 +68,7 @@ export async function POST(request: Request) {
 
   try {
     const input = inputSchema.parse(await readJson(request));
+    if (input.attachments.some((attachment) => !attachment.pathname.startsWith(`chat/${user.id}/`) || attachment.pathname.includes("..") || attachment.pathname.includes("\\\\"))) return forbidden();
     const limited = await enforceRateLimit(request, "ai-copilot-home", 30, 10 * 60, user.id);
     if (limited) return limited;
     if (!process.env.NVIDIA_API_KEY) {
