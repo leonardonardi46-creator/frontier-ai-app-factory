@@ -142,6 +142,29 @@ try {
   await page.getByRole("button", { name: "Invia", exact: true }).click();
   await page.getByRole("log").getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 120_000 });
 
+  const savedHistory = await api("/api/ai/conversations", { headers: { Cookie: sessionCookie } });
+  ensure(Array.isArray(savedHistory.data.conversations) && savedHistory.data.conversations.length === 1,
+    "Unified Copilot conversation was not persisted to Neon");
+  const savedConversation = savedHistory.data.conversations[0];
+  const savedModes = new Set(savedConversation.messages.map((message) => message.mode));
+  ensure(savedModes.has("build") && savedModes.has("chat"),
+    "Build and chat turns were not preserved in the same conversation");
+  ensure(savedConversation.messages.some((message) => message.content.includes(attachmentToken)),
+    "The assistant response to the uploaded attachment was not persisted");
+
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.locator('button[aria-label="Project actions"]').waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByRole("button", { name: "Ask AI", exact: false }).click();
+  const historySummary = page.locator("summary").filter({ hasText: "Cronologia" });
+  await historySummary.waitFor({ state: "visible", timeout: 30_000 });
+  await historySummary.click();
+  await page.getByRole("button", { name: savedConversation.title, exact: true }).click();
+  await page.getByRole("log").getByText("FRONTIER FOLLOW-UP VERIFIED", { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByRole("log").getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByRole("log").getByText("Leggi il file allegato", { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+
+  console.log("PASS browser: build and chat turns persisted in one cloud conversation");
+  console.log("PASS browser: conversation history restored after reload with attachment response");
   console.log("PASS browser: authenticated project editor loaded");
   console.log("PASS browser: Copilot build request populated editor and opened live preview");
   console.log("PASS browser: generated counter buttons increment and reset correctly");
