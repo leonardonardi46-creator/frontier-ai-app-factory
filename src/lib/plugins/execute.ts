@@ -40,7 +40,7 @@ export async function executePluginAction(connection:Connection,action:string,in
  if(connection.provider==="shopify"){
   const metadata=obj(connection.metadata),shop=typeof metadata.shopDomain==="string"?metadata.shopDomain:"";
   if(!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop))throw new Error("Dominio Shopify non valido.");
-  const shopify=async(resource:string)=>{const response=await fetch("https://"+shop+"/admin/api/2025-10/"+resource,{headers:{"X-Shopify-Access-Token":token,Accept:"application/json"},signal:AbortSignal.timeout(20000)});if(!response.ok)throw new Error("Shopify ha risposto con HTTP "+response.status);return response.json() as Promise<Record<string,unknown>>;};
+  const shopify=async(resource:string)=>{const response=await fetch("https://"+shop+"/admin/api/2026-10/"+resource,{headers:{"X-Shopify-Access-Token":token,Accept:"application/json"},signal:AbortSignal.timeout(20000)});if(!response.ok)throw new Error("Shopify ha risposto con HTTP "+response.status);return response.json() as Promise<Record<string,unknown>>;};
   if(action==="list_products"){const data=await shopify("products.json?limit=50");return Array.isArray(data.products)?data.products.map((v)=>{const r=obj(v);return{id:r.id,title:r.title,status:r.status,vendor:r.vendor,productType:r.product_type,handle:r.handle};}):[];}
   if(action==="list_orders"){const data=await shopify("orders.json?status=any&limit=50");return Array.isArray(data.orders)?data.orders.map((v)=>{const r=obj(v);return{id:r.id,name:r.name,financialStatus:r.financial_status,fulfillmentStatus:r.fulfillment_status,total:r.total_price,currency:r.currency,createdAt:r.created_at};}):[];}
  }
@@ -59,7 +59,7 @@ export async function validatePluginCredential(provider:string,token:string,shop
  }
  if(provider==="shopify"){
   if(!shopDomain||!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shopDomain))throw new Error("Inserisci il dominio negozio, ad esempio nome.myshopify.com.");
-  const response=await fetch("https://"+shopDomain+"/admin/api/2025-10/shop.json",{headers:{"X-Shopify-Access-Token":token,Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+  const response=await fetch("https://"+shopDomain+"/admin/api/2026-10/shop.json",{headers:{"X-Shopify-Access-Token":token,Accept:"application/json"},signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw new Error("Token Shopify non valido o privo di accesso al negozio.");
   const data=obj(await response.json()),shop=obj(data.shop);return{accountLabel:String(shop.name||shopDomain),metadata:{shopDomain,email:String(shop.email||"")}};
  }
