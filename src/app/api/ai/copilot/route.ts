@@ -118,7 +118,7 @@ export async function POST(request: Request) {
       const saved = (settings?.aiPreferences as { models?: { chat?: string; vision?: string } } | null)?.models;
       const loaded = await loadAttachments(user.id, input.attachments);
       const userContent = [
-        { type: "text" as const, text: [input.message, loaded.context].filter(Boolean).join("\\n\\n") },
+        { type: "text" as const, text: [input.message, loaded.context].filter(Boolean).join("\n\n") },
         ...loaded.images.map((image) => ({ type: "image_url" as const, image_url: { url: `data:${image.mimeType};base64,${image.base64}` } })),
       ];
       const answer = await chatWithUserPlugins(user.id, [
