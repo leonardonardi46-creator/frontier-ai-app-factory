@@ -78,6 +78,29 @@ try {
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("requestfailed", (request) => failedRequests.push(request.method() + " " + request.url() + " :: " + (request.failure()?.errorText || "failed")));
 
+  await page.goto(origin + "/copilot", { waitUntil: "domcontentloaded", timeout: 60_000 });
+  const homeComposer = page.getByPlaceholder("Scrivi un messaggio… chiedi qualcosa o descrivi l’app che vuoi realizzare.");
+  await homeComposer.waitFor({ state: "visible", timeout: 30_000 });
+  ensure(await page.getByRole("button", { name: /Build App|AI Chat/ }).count() === 0,
+    "The Copilot home still exposes separate Build App and AI Chat mode buttons");
+  const homeChatPrompt = "Spiegami in modo semplice la differenza tra un database relazionale e uno a documenti.";
+  await homeComposer.fill(homeChatPrompt);
+  const homeCopilotResponsePromise = page.waitForResponse((response) =>
+    /\\/api\\/projects\\/[^/]+\\/copilot$/.test(new URL(response.url()).pathname) && response.request().method() === "POST",
+    { timeout: 120_000 },
+  );
+  await page.getByRole("button", { name: "Invia a FRONTIER Copilot" }).click();
+  const homeCopilotResponse = await homeCopilotResponsePromise;
+  const homeCopilotPayload = await homeCopilotResponse.json().catch(() => ({}));
+  ensure(homeCopilotResponse.ok() && homeCopilotPayload.intent === "chat" && typeof homeCopilotPayload.message === "string",
+    "The unified home composer did not automatically route a normal question to chat: HTTP " + homeCopilotResponse.status() + " " + JSON.stringify(homeCopilotPayload).slice(0, 1000));
+  const homeProjectMatch = page.url().match(/\\/projects\\/([^/?]+)/);
+  ensure(Boolean(homeProjectMatch), "The unified home composer did not open its conversation workspace");
+  const homeHistory = await api("/api/ai/conversations?projectId=" + encodeURIComponent(homeProjectMatch[1]), { headers: { Cookie: sessionCookie } });
+  ensure(homeHistory.data.conversations?.length === 1 && homeHistory.data.conversations[0].messages.some((message) => message.mode === "chat" && message.content.includes(homeChatPrompt)),
+    "The initial home chat turn was not persisted in the project conversation");
+  console.log("PASS browser: one home composer automatically routed a normal question to chat and persisted it");
+
   const prompt = "Crea direttamente una piccola app contatore React funzionante. Deve mostrare il titolo esatto 'FRONTIER UI TEST', il numero iniziale 0 e due pulsanti con testo esatto 'Incrementa' e 'Azzera'. Quando premo Incrementa il numero aumenta di uno; quando premo Azzera torna a zero. Restituisci il codice completo e assicurati che l'anteprima sia utilizzabile.";
   const navigation = await page.goto(origin + "/projects/" + projectId + "?ai=build&prompt=" + encodeURIComponent(prompt), { waitUntil: "domcontentloaded", timeout: 60_000 });
   console.log("BROWSER_NAVIGATION status=" + (navigation?.status() ?? "none") + " url=" + page.url() + " title=" + await page.title());
