@@ -65,6 +65,10 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.addCookies([{ name: cookieName, value: cookieValue, url: origin, httpOnly: true, secure: true, sameSite: "Lax" }]);
   const page = await context.newPage();
+  const pluginCatalog = await api("/api/plugins", { headers: { Cookie: sessionCookie } });
+  ensure(pluginCatalog.data.encryptionConfigured === true, "Staging plugin credential vault is not available to the Worker runtime");
+  const pluginIds = new Set((pluginCatalog.data.plugins || []).map((plugin) => plugin.id));
+  ensure(["github", "dropbox", "shopify"].every((id) => pluginIds.has(id)), "Plugin catalog is missing one or more initial connectors");
   const pageErrors = [];
   const consoleErrors = [];
   const failedRequests = [];
@@ -78,6 +82,12 @@ try {
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("requestfailed", (request) => failedRequests.push(request.method() + " " + request.url() + " :: " + (request.failure()?.errorText || "failed")));
 
+  await page.goto(origin + "/settings/plugins", { waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.getByRole("heading", { name: "Plugin e connessioni" }).waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByText("Vault cifrato attivo", { exact: false }).waitFor({ state: "visible", timeout: 15_000 });
+  for (const name of ["GitHub", "Dropbox", "Shopify"]) {
+    await page.getByText(name, { exact: true }).first().waitFor({ state: "visible", timeout: 15_000 });
+  }
   await page.goto(origin + "/copilot", { waitUntil: "domcontentloaded", timeout: 60_000 });
   const homeComposer = page.getByPlaceholder("Scrivi un messaggio… chiedi qualcosa o descrivi l’app che vuoi realizzare.");
   await homeComposer.waitFor({ state: "visible", timeout: 30_000 });
