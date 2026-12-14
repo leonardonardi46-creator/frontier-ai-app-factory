@@ -12,7 +12,7 @@ export async function POST(request:Request){
  const limited=await enforceRateLimit(request,"plugin-connect",10,600,user.id);if(limited)return limited;
  try{
   if(!/^[a-fA-F0-9]{64}$/.test(process.env.PLUGIN_ENCRYPTION_KEY||""))return NextResponse.json({error:"Il vault plugin non è ancora configurato sul server."},{status:503});
-  const input=schema.parse(await readJson(request)),validated=await validatePluginCredential(input.provider,input.token,input.shopDomain);
+  const input=schema.parse(await readJson(request));\n  let validated;\n  try { validated=await validatePluginCredential(input.provider,input.token,input.shopDomain); } catch(error) { return NextResponse.json({error:error instanceof Error?error.message:"Token non valido."},{status:400}); }
   const encryptedCredential=await encryptPluginCredential(input.token),db=getDb();
   const connection=await db.pluginConnection.upsert({where:{userId_provider_accountLabel:{userId:user.id,provider:input.provider,accountLabel:validated.accountLabel}},create:{userId:user.id,provider:input.provider,accountLabel:validated.accountLabel,encryptedCredential,metadata:validated.metadata},update:{encryptedCredential,metadata:validated.metadata},select:{id:true,provider:true,accountLabel:true,metadata:true,createdAt:true}});
   await db.pluginAuditLog.create({data:{userId:user.id,provider:input.provider,action:"connect",outcome:"success",details:{connectionId:connection.id}}});
