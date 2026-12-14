@@ -31,18 +31,18 @@ describe("validatePreviewSource", () => {
   });
 
   it("removes the global React default import", () => {
-    const source = 'import React from "react";\\nexport default function App() { return <main>{React.version}</main>; }';
+    const source = 'import React from "react";\nexport default function App() { return <main>{React.version}</main>; }';
     expect(normalizePreviewSource(source)).not.toContain("import React");
     expect(() => validatePreviewSource(source)).not.toThrow();
   });
 
   it("rewrites named React hook imports to the global React object", () => {
-    const source = 'import { useState } from "react";\\nexport default function App() { const [value] = useState(0); return <main>{value}</main>; }';
+    const source = 'import { useState } from "react";\nexport default function App() { const [value] = useState(0); return <main>{value}</main>; }';
     expect(normalizePreviewSource(source)).toContain("const { useState } = React;");
     expect(() => validatePreviewSource(source)).not.toThrow();
   });
   it("rejects external imports", () => {
-    expect(() => validatePreviewSource('import React from "react"; export default function App() { return <main />; }'))
+    expect(() => validatePreviewSource('import { something } from "some-package"; export default function App() { return <main />; }'))
       .toThrow(PreviewCompileError);
   });
 
