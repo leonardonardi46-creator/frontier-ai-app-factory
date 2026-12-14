@@ -1,5 +1,6 @@
 import "server-only";
 import { decryptPluginCredential } from "@/lib/plugins/crypto";
+import { executeOpenApiOperation } from "@/lib/plugins/openapi";
 type Connection = { userId:string; provider:string; encryptedCredential:string; metadata:unknown };
 function obj(value:unknown):Record<string,unknown>{return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};}
 async function github(token:string,url:string){
@@ -10,6 +11,7 @@ async function github(token:string,url:string){
 }
 export async function executePluginAction(connection:Connection,action:string,input:unknown){
  const token=await decryptPluginCredential(connection.encryptedCredential,connection.userId), args=obj(input);
+ if(connection.provider==="openapi")return executeOpenApiOperation(connection.metadata,action,input,token);
  if(connection.provider==="github"){
   if(action==="list_repositories"){
    const data=await github(token,"https://api.github.com/user/repos?sort=updated&per_page=30");

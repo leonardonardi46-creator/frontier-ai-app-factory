@@ -6,11 +6,15 @@ import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { encryptPluginCredential } from "@/lib/plugins/crypto";
 import { validatePluginCredential } from "@/lib/plugins/execute";
+import { parseOpenApiConfig } from "@/lib/plugins/openapi";
 
 const schema = z.object({
-  provider: z.enum(["github", "dropbox", "shopify"]),
+  provider: z.enum(["github", "dropbox", "shopify", "openapi"]),
   token: z.string().trim().min(10).max(8192),
   shopDomain: z.string().trim().max(255).optional(),
+  customName: z.string().trim().max(80).optional(),
+  baseUrl: z.string().trim().max(500).optional(),
+  specJson: z.string().max(150_000).optional(),
 }).strict();
 
 export async function POST(request: Request) {
@@ -27,7 +31,9 @@ export async function POST(request: Request) {
     const input = schema.parse(await readJson(request));
     let validated: Awaited<ReturnType<typeof validatePluginCredential>>;
     try {
-      validated = await validatePluginCredential(input.provider, input.token, input.shopDomain);
+      validated = input.provider === "openapi"
+        ? (() => { const config = parseOpenApiConfig({ name: input.customName || "", baseUrl: input.baseUrl || "", specJson: input.specJson || "" }); return { accountLabel: config.name, metadata: config }; })()
+        : await validatePluginCredential(input.provider, input.token, input.shopDomain);
     } catch (error) {
       return NextResponse.json({ error: error instanceof Error ? error.message : "Token non valido." }, { status: 400 });
     }

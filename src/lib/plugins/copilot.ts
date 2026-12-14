@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { NvidiaProvider, type NvidiaMessage, type NvidiaTool } from "@/lib/ai/provider";
 import { executePluginAction } from "@/lib/plugins/execute";
 import { getPluginDefinition } from "@/lib/plugins/catalog";
+import { openApiToolParameters, readStoredOpenApiConfig } from "@/lib/plugins/openapi";
 
 type ToolConnection = { id:string; userId:string; provider:string; accountLabel:string; encryptedCredential:string; metadata:unknown };
 function actionParameters(provider:string,action:string):Record<string,unknown>{
@@ -17,6 +18,17 @@ export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[]
  if(!connections.length)return new NvidiaProvider().chat(messages,model,visionModel);
  const tools:NvidiaTool[]=[],lookup=new Map<string,{connection:ToolConnection;action:string}>();
  for(const connection of connections){
+  if(connection.provider==="openapi"){
+   try{
+    const config=readStoredOpenApiConfig(connection.metadata);
+    for(const operation of config.operations){
+     const name=`frontier_openapi_${connection.id.slice(-8)}_${operation.id}`;
+     lookup.set(name,{connection,action:operation.id});
+     tools.push({type:"function",function:{name,description:`${config.name}: ${operation.summary} (GET ${operation.path}). Operazione esclusivamente in lettura.`,parameters:openApiToolParameters(operation)}});
+    }
+   }catch{continue;}
+   continue;
+  }
   const definition=getPluginDefinition(connection.provider);if(!definition)continue;
   for(const action of definition.actions){
    const name=`frontier_${connection.provider}_${action.id}_${connection.id}`;
