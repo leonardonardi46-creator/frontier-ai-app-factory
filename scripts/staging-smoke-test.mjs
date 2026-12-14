@@ -74,6 +74,37 @@ try {
   ensure(login.data.user?.id === userId, "PostgreSQL-backed password login failed");
   console.log("PASS PostgreSQL-backed password registration and login");
 
+  const pluginCatalog = await request("/api/plugins");
+  ensure(pluginCatalog.data.encryptionConfigured === true, "Plugin credential vault is not available in the staging Worker");
+  ensure(pluginCatalog.data.plugins?.some((plugin) => plugin.id === "openapi"), "Custom OpenAPI connector is missing from the catalog");
+  const openApiSpec = JSON.stringify({
+    openapi: "3.0.3",
+    info: { title: "FRONTIER smoke API", version: "1.0.0" },
+    paths: { "/health": { get: { operationId: "healthCheck", summary: "Health check" } } },
+  });
+  const customConnection = await request("/api/plugins/connections", {
+    method: "POST",
+    body: JSON.stringify({
+      provider: "openapi",
+      token: "frontier-openapi-smoke-token",
+      customName: "FRONTIER smoke API",
+      baseUrl: "https://api.example.com/v1",
+      specJson: openApiSpec,
+    }),
+  });
+  const customConnectionId = customConnection.data.connection?.id;
+  ensure(Boolean(customConnectionId) && customConnection.data.connection.provider === "openapi", "Custom OpenAPI connection was not created");
+  ensure(!("encryptedCredential" in customConnection.data.connection), "Encrypted plugin credentials leaked to the API response");
+  const connectedPlugins = await request("/api/plugins");
+  ensure(connectedPlugins.data.connections?.some((connection) => connection.id === customConnectionId && connection.metadata?.operations?.[0]?.id === "healthcheck"),
+    "Custom OpenAPI metadata was not persisted");
+  await request("/api/plugins/connections/" + encodeURIComponent(customConnectionId), { method: "DELETE" });
+  const pluginAudit = await request("/api/plugins");
+  ensure(pluginAudit.data.activity?.some((item) => item.provider === "openapi" && item.action === "connect")
+    && pluginAudit.data.activity?.some((item) => item.provider === "openapi" && item.action === "disconnect"),
+    "Plugin connection lifecycle was not written to the audit trail");
+  console.log("PASS plugin vault, encrypted custom OpenAPI connection and audit trail");
+
   const created = await request("/api/projects", {
     method: "POST",
     body: JSON.stringify({ name: "FRONTIER staging smoke test", description: "Disposable automated staging test" }),
