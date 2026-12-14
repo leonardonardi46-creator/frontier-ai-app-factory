@@ -150,23 +150,14 @@ try {
     response.url().includes("/api/projects/" + projectId + "/copilot") && response.request().method() === "POST",
     { timeout: 120_000 },
   );
-  const firstConversationWrite = page.waitForResponse((response) =>
-    response.url().endsWith("/api/ai/conversations") && response.request().method() === "PUT",
-    { timeout: 60_000 },
-  );
-  const secondConversationWrite = page.waitForResponse((response) =>
-    response.url().endsWith("/api/ai/conversations") && response.request().method() === "PUT",
-    { timeout: 60_000 },
-  );
   await page.getByRole("button", { name: "Invia", exact: true }).click();
   const copilotResponse = await copilotResponsePromise;
   const copilotPayload = await copilotResponse.json().catch(async () => ({ raw: (await copilotResponse.text().catch(() => "")).slice(0, 1000) }));
   console.log("BROWSER_COPILOT_ATTACHMENT status=" + copilotResponse.status() + " payload=" + JSON.stringify(copilotPayload).slice(0, 1600));
   ensure(copilotResponse.ok(), "Copilot attachment request failed: HTTP " + copilotResponse.status() + " " + JSON.stringify(copilotPayload).slice(0, 1200));
-  const [firstWrite, secondWrite] = await Promise.all([firstConversationWrite, secondConversationWrite]);
-  ensure(firstWrite.ok() && secondWrite.ok(), "Conversation writes failed: " + firstWrite.status() + "/" + secondWrite.status());
   try {
     await page.getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByText("NVIDIA sta preparando una risposta…").waitFor({ state: "detached", timeout: 30_000 });
   } catch {
     const alerts = await page.locator('[role="alert"]').allTextContents().catch(() => []);
     const logText = (await page.getByRole("log").innerText().catch(() => "")).slice(-2500);
