@@ -13,7 +13,7 @@ function actionParameters(provider:string,action:string):Record<string,unknown>{
 }
 export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[],model?:string,visionModel?:string){
  const db=getDb();
- const connections=await db.pluginConnection.findMany({where:{userId},orderBy:{updatedAt:"desc"},take:10,select:{id:true,provider:true,encryptedCredential:true,metadata:true}});
+ const connections=await db.pluginConnection.findMany({where:{userId},orderBy:{updatedAt:"desc"},take:10,select:{id:true,provider:true,accountLabel:true,encryptedCredential:true,metadata:true}});
  if(!connections.length)return new NvidiaProvider().chat(messages,model,visionModel);
  const tools:NvidiaTool[]=[],lookup=new Map<string,{connection:ToolConnection;action:string}>();
  for(const connection of connections){
