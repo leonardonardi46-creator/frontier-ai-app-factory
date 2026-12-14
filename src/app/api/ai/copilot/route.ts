@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
 import { NvidiaProvider, AIProviderError } from "@/lib/ai/provider";
+import { chatWithUserPlugins } from "@/lib/plugins/copilot";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
     if (intent === "chat") {
       const settings = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
       const saved = (settings?.aiPreferences as { models?: { chat?: string; vision?: string } } | null)?.models;
-      const answer = await new NvidiaProvider().chat([
+      const answer = await chatWithUserPlugins(user.id, [
         {
           role: "system",
           content: "Sei FRONTIER Copilot, un assistente AI generale e competente. Rispondi nella lingua dell'utente, con chiarezza e precisione. Aiuta a progettare prodotti, scrivere codice, analizzare problemi e pianificare attività. Non dichiarare di aver eseguito azioni che non hai realmente eseguito.",

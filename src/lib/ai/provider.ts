@@ -18,11 +18,18 @@ export interface AIProvider {
 }
 
 export type NvidiaMessage = {
-  role: "system" | "user" | "assistant";
+  role: "system" | "user" | "assistant" | "tool";
   content: string | Array<
     | { type: "text"; text: string }
     | { type: "image_url"; image_url: { url: string } }
   >;
+  name?: string;
+  tool_call_id?: string;
+  tool_calls?: Array<{ id: string; type: "function"; function: { name: string; arguments: string } }>;
+};
+export type NvidiaTool = {
+  type: "function";
+  function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
 export class AIProviderError extends Error {
@@ -177,6 +184,35 @@ export class NvidiaProvider implements AIProvider {
       4096,
       0.5,
     );
+  }
+
+  async chatWithTools(messages: NvidiaMessage[], tools: NvidiaTool[], model?: string) {
+    const key = process.env.NVIDIA_API_KEY;
+    if (!key) throw new AIProviderError("NVIDIA_API_KEY is not configured", 503);
+    const hasImage = messages.some((message) => Array.isArray(message.content)
+      && message.content.some((part) => part.type === "image_url"));
+    const selectedModel = hasImage
+      ? process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
+      : model || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
+    const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: selectedModel,
+        messages,
+        tools,
+        tool_choice: "auto",
+        max_tokens: 4096,
+        temperature: 0.3,
+        ...(selectedModel.startsWith("nvidia/nemotron-3.5") ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+      }),
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (!response.ok) throw new AIProviderError(`NVIDIA request failed (${response.status})`);
+    const data: unknown = await response.json();
+    const message = (data as { choices?: Array<{ message?: { content?: string | null; tool_calls?: NvidiaMessage["tool_calls"] } }> }).choices?.[0]?.message;
+    if (!message) throw new AIProviderError("NVIDIA returned an empty response");
+    return { content: typeof message.content === "string" ? message.content : "", toolCalls: message.tool_calls ?? [] };
   }
 
   async generateImage(prompt: string, model?: string) {
