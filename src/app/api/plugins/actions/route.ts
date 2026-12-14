@@ -13,8 +13,14 @@ export async function POST(request:Request){
  try{const input=schema.parse(await readJson(request)),db=getDb(),connection=await db.pluginConnection.findFirst({where:{id:input.connectionId,userId:user.id},select:{id:true,userId:true,provider:true,encryptedCredential:true,metadata:true}});
  if(!connection)return NextResponse.json({error:"Connessione non trovata."},{status:404});
  const definition=getPluginDefinition(connection.provider);if(!definition||!definition.actions.some((a)=>a.id===input.action))return NextResponse.json({error:"Azione non autorizzata per questo connettore."},{status:400});
- const result=await executePluginAction(connection,input.action,input.input);
- await db.pluginAuditLog.create({data:{userId:user.id,provider:connection.provider,action:input.action,outcome:"success",details:{connectionId:connection.id}}});
+ let result: unknown;
+ try {
+  result = await executePluginAction(connection,input.action,input.input);
+  await db.pluginAuditLog.create({data:{userId:user.id,provider:connection.provider,action:input.action,outcome:"success",details:{connectionId:connection.id}}});
+ } catch(error) {
+  await db.pluginAuditLog.create({data:{userId:user.id,provider:connection.provider,action:input.action,outcome:"error",details:{connectionId:connection.id}}}).catch(()=>undefined);
+  return apiError(error);
+ }
  return NextResponse.json({result});
  }catch(error){return apiError(error);}
 }
