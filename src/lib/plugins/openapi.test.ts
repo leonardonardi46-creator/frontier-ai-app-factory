@@ -23,4 +23,20 @@ describe("custom OpenAPI read-only connector",()=>{
   const config=parseOpenApiConfig({name:"Demo",baseUrl:"https://api.demo.example.com",specJson:spec});
   await expect(executeOpenApiOperation(config,"writeHealth",{}, "bearer-token-123")).rejects.toThrow(/non autorizzata/);
  });
+
+ it("executes a parameterized GET on the configured host only",async()=>{
+  const fetchMock=vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({id:42,title:"Demo"}),{status:200,headers:{"Content-Type":"application/json"}}));
+  vi.stubGlobal("fetch",fetchMock);
+  const config=parseOpenApiConfig({name:"Demo API",baseUrl:"https://api.demo.example.com/v1",specJson:spec});
+  const result=await executeOpenApiOperation(config,"getproduct",{productId:42,locale:"it"},"bearer-token-123");
+  expect(result).toEqual({id:42,title:"Demo"});
+  expect(String(fetchMock.mock.calls[0]?.[0])).toBe("https://api.demo.example.com/v1/products/42?locale=it");
+  expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({method:"GET",redirect:"error",headers:{Authorization:"Bearer bearer-token-123"}});
+ });
+ it("rejects missing and unexpected operation parameters",async()=>{
+  const config=parseOpenApiConfig({name:"Demo API",baseUrl:"https://api.demo.example.com/v1",specJson:spec});
+  await expect(executeOpenApiOperation(config,"getproduct",{},"bearer-token-123")).rejects.toThrow(/richiesto/);
+  await expect(executeOpenApiOperation(config,"getproduct",{productId:1,extra:"x"},"bearer-token-123")).rejects.toThrow(/non previsti/);
+ });
+
 });
