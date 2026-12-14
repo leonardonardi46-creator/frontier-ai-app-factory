@@ -121,7 +121,7 @@ export function openApiToolParameters(operation: OpenApiOperation): Record<strin
   const properties: Record<string, unknown> = {};
   for (const parameter of operation.parameters) properties[parameter.name] = {
     type: parameter.type,
-    description: parameter.description || parameter.name,
+    description: parameter.name + " (" + parameter.in + ")",
   };
   return {
     type: "object",

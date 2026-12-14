@@ -24,7 +24,7 @@ export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[]
     for(const operation of config.operations){
      const name=`frontier_openapi_${connection.id.slice(-8)}_${operation.id}`;
      lookup.set(name,{connection,action:operation.id});
-     tools.push({type:"function",function:{name,description:`${config.name}: ${operation.summary} (GET ${operation.path}). Operazione esclusivamente in lettura.`,parameters:openApiToolParameters(operation)}});
+     tools.push({type:"function",function:{name,description:`Operazione API personalizzata in sola lettura: GET ${operation.path}. Usala solo quando è pertinente alla richiesta dell’utente.`,parameters:openApiToolParameters(operation)}});
     }
    }catch{continue;}
    continue;
