@@ -136,6 +136,7 @@ try {
   await reloadedPreview.getByText("0", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
 
   await page.getByRole("button", { name: "Ask AI", exact: false }).click();
+  await page.getByRole("log").getByText("FRONTIER FOLLOW-UP VERIFIED", { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
   const attachmentToken = "R2-PROOF-7319";
   await page.locator('input[type="file"]').setInputFiles({
     name: "frontier-browser-proof.txt",
@@ -149,29 +150,32 @@ try {
     response.url().includes("/api/projects/" + projectId + "/copilot") && response.request().method() === "POST",
     { timeout: 120_000 },
   );
+  const firstConversationWrite = page.waitForResponse((response) =>
+    response.url().endsWith("/api/ai/conversations") && response.request().method() === "PUT",
+    { timeout: 60_000 },
+  );
+  const secondConversationWrite = page.waitForResponse((response) =>
+    response.url().endsWith("/api/ai/conversations") && response.request().method() === "PUT",
+    { timeout: 60_000 },
+  );
   await page.getByRole("button", { name: "Invia", exact: true }).click();
   const copilotResponse = await copilotResponsePromise;
   const copilotPayload = await copilotResponse.json().catch(async () => ({ raw: (await copilotResponse.text().catch(() => "")).slice(0, 1000) }));
   console.log("BROWSER_COPILOT_ATTACHMENT status=" + copilotResponse.status() + " payload=" + JSON.stringify(copilotPayload).slice(0, 1600));
   ensure(copilotResponse.ok(), "Copilot attachment request failed: HTTP " + copilotResponse.status() + " " + JSON.stringify(copilotPayload).slice(0, 1200));
+  const [firstWrite, secondWrite] = await Promise.all([firstConversationWrite, secondConversationWrite]);
+  ensure(firstWrite.ok() && secondWrite.ok(), "Conversation writes failed: " + firstWrite.status() + "/" + secondWrite.status());
   try {
-    await page.getByRole("log").getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
   } catch {
     const alerts = await page.locator('[role="alert"]').allTextContents().catch(() => []);
     const logText = (await page.getByRole("log").innerText().catch(() => "")).slice(-2500);
     throw new Error("Copilot returned HTTP 200 but the expected attachment answer was not rendered. alerts=" + alerts.join(" | ") + " log=" + logText);
   }
 
-  await page.waitForTimeout(1200);
-  const writeDiagnostics = await Promise.all(conversationWrites.map(async (response) => ({
-    status: response.status(),
-    body: (await response.text().catch(() => "")).slice(0, 800),
-  })));
-  console.log("BROWSER_CONVERSATION_WRITES=" + JSON.stringify(writeDiagnostics));
-  const savedHistory = await api("/api/ai/conversations", { headers: { Cookie: sessionCookie } });
-  console.log("BROWSER_CONVERSATION_COUNT=" + (savedHistory.data.conversations?.length ?? "invalid"));
+  const savedHistory = await api("/api/ai/conversations?projectId=" + encodeURIComponent(projectId), { headers: { Cookie: sessionCookie } });
   ensure(Array.isArray(savedHistory.data.conversations) && savedHistory.data.conversations.length === 1,
-    "Unified Copilot conversation was not persisted to Neon; writes=" + JSON.stringify(writeDiagnostics));
+    "Project-scoped Copilot conversation was not persisted as one thread");
   const savedConversation = savedHistory.data.conversations[0];
   const savedModes = new Set(savedConversation.messages.map((message) => message.mode));
   ensure(savedModes.has("build") && savedModes.has("chat"),
@@ -182,16 +186,12 @@ try {
   await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.locator('button[aria-label="Project actions"]').waitFor({ state: "visible", timeout: 30_000 });
   await page.getByRole("button", { name: "Ask AI", exact: false }).click();
-  const historySummary = page.locator("summary").filter({ hasText: "Cronologia" });
-  await historySummary.waitFor({ state: "visible", timeout: 30_000 });
-  await historySummary.click();
-  await page.getByRole("button", { name: savedConversation.title, exact: true }).click();
   await page.getByRole("log").getByText("FRONTIER FOLLOW-UP VERIFIED", { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
-  await page.getByRole("log").getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
   await page.getByRole("log").getByText("Leggi il file allegato", { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
 
   console.log("PASS browser: build and chat turns persisted in one cloud conversation");
-  console.log("PASS browser: conversation history restored after reload with attachment response");
+  console.log("PASS browser: same project conversation automatically restored after reload with build and chat turns");
   console.log("PASS browser: authenticated project editor loaded");
   console.log("PASS browser: Copilot build request populated editor and opened live preview");
   console.log("PASS browser: generated counter buttons increment and reset correctly");

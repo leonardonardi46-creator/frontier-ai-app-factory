@@ -187,11 +187,20 @@ export function AIChatPanel({
 
   useEffect(() => {
     void Promise.resolve().then(refreshModels);
-    fetch("/api/ai/conversations", { cache: "no-store" })
+    fetch(`/api/ai/conversations?projectId=${encodeURIComponent(projectId)}`, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Cronologia Copilot non disponibile");
         const data = await response.json() as { conversations?: SavedConversation[] };
-        setConversations(data.conversations ?? []);
+        const saved = data.conversations ?? [];
+        setConversations(saved);
+        const latest = saved[0];
+        if (latest) {
+          conversationIdRef.current = latest.id;
+          setConversationId(latest.id);
+          setBuildMessages(latest.messages.filter((message) => message.mode === "build").map((message, index) => ({ ...message, id: `${latest.id}-build-${index}`, createdAt: message.sequence })));
+          setChatMessages(latest.messages.filter((message) => message.mode !== "build").map((message, index) => ({ ...message, id: `${latest.id}-chat-${index}`, createdAt: message.sequence })));
+          setMode(latest.messages.at(-1)?.mode ?? "chat");
+        }
       })
       .catch((reason) => setHistoryError(reason instanceof Error ? reason.message : "Cronologia non disponibile"))
       .finally(() => setHistoryLoading(false));
@@ -209,7 +218,7 @@ export function AIChatPanel({
       })
       .catch(() => undefined);
     return () => { active = false; };
-  }, [refreshModels]);
+  }, [refreshModels, projectId]);
 
   function updateModel(task: keyof typeof selectedModels, value: string) {
     const next = { ...selectedModels, [task]: value };
@@ -262,7 +271,7 @@ export function AIChatPanel({
     if (!savedMessages.length) return;
     const title = (savedMessages.find((message) => message.role === "user")?.content || "Nuova conversazione").slice(0, 96);
     await requestJson<{ success: boolean }>("/api/ai/conversations", {
-      method: "PUT", body: JSON.stringify({ id, title, messages: savedMessages }),
+      method: "PUT", body: JSON.stringify({ id, title, projectId, messages: savedMessages }),
     });
     setConversations((previous) => [{
       id, title, updatedAt: new Date().toISOString(), messages: savedMessages,
