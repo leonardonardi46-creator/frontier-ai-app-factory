@@ -115,12 +115,27 @@ try {
   const persisted = await api("/api/projects/" + projectId, { headers: { Cookie: sessionCookie } });
   ensure(typeof persisted.data.project?.currentCode === "string" && persisted.data.project.currentCode.length > 100,
     "Generated source was not persisted after the browser build");
+  ensure(persisted.data.project.currentCode.includes("FRONTIER FOLLOW-UP VERIFIED"),
+    "The follow-up Copilot change was not persisted in the project source");
+
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.locator('button[aria-label="Project actions"]').waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.locator('iframe[title="Isolated application preview"]').waitFor({ state: "attached", timeout: 60_000 });
+  const reloadedPreview = page.frameLocator('iframe[title="Isolated application preview"]');
+  await reloadedPreview.getByText("FRONTIER FOLLOW-UP VERIFIED", { exact: true }).waitFor({ state: "visible", timeout: 60_000 });
+  await reloadedPreview.getByRole("button", { name: "Incrementa", exact: true }).click();
+  await reloadedPreview.getByText("1", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
+  await reloadedPreview.getByRole("button", { name: "Azzera", exact: true }).click();
+  await reloadedPreview.getByText("0", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
+
   console.log("PASS browser: authenticated project editor loaded");
   console.log("PASS browser: Copilot build request populated editor and opened live preview");
   console.log("PASS browser: generated counter buttons increment and reset correctly");
   console.log("PASS browser: follow-up Copilot edit updated the existing app and live preview");
   console.log("PASS browser: counter behavior remained functional after the follow-up edit");
   console.log("PASS browser: generated source persisted in staging Neon");
+  console.log("PASS browser: project reload restored the latest code and working preview");
   console.log("STAGING_BROWSER_UI_TEST=PASS");
 } finally {
   if (browser) await browser.close().catch(() => undefined);
