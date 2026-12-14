@@ -12,6 +12,19 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
+function previewSourceDiagnostics(source: string) {
+  const exportIndex = source.toLowerCase().indexOf("export");
+  const start = exportIndex >= 0 ? Math.max(0, exportIndex - 8) : 0;
+  return {
+    length: source.length,
+    exportTokenFound: exportIndex >= 0,
+    defaultExportPatternFound: /\\bexport\\s+default\\b/.test(source),
+    sampleCodePoints: Array.from(source.slice(start, start + 64)).map((character) =>
+      "U+" + (character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0"),
+    ),
+  };
+}
+
 export async function POST(request: Request, { params }: RouteContext) {
   if (!isSameOrigin(request)) return forbidden();
   const user = await getCurrentUser();
@@ -87,6 +100,12 @@ export async function POST(request: Request, { params }: RouteContext) {
         break;
       } catch (error) {
         if (!(error instanceof PreviewCompileError)) throw error;
+        console.warn("[frontier-ai-generation] preview validation diagnostic", {
+          projectId,
+          attempt,
+          diagnostic: error.message.slice(0, 300),
+          source: previewSourceDiagnostics(code),
+        });
         validationError = error;
         if (attempt === maxRepairAttempts) break;
 
