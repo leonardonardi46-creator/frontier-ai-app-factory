@@ -147,17 +147,21 @@ export async function POST(request: Request) {
       },
       select: { id: true },
     });
-    const bucket = getFrontierFilesBucket();
-    const projectAttachments = await Promise.all(input.attachments.map(async (attachment) => {
-      if (!attachment.pathname.startsWith(`chat/${user.id}/`) || attachment.pathname.includes("..")) {
-        throw new Error("Un allegato non appartiene a questo account.");
+    const bucket = input.attachments.length ? getFrontierFilesBucket() : null;
+    const projectAttachments: Array<{ pathname: string; name: string }> = [];
+    try {
+      for (const attachment of input.attachments) {
+        const source = await bucket!.get(attachment.pathname);
+        if (!source) throw new Error(`Allegato non disponibile: ${attachment.name}`);
+        const pathname = `chat/${project.id}/${crypto.randomUUID()}_${safeAttachmentName(attachment.name)}`;
+        await bucket!.put(pathname, source.body, { httpMetadata: { contentType: source.httpMetadata?.contentType || attachment.contentType || "application/octet-stream" } });
+        projectAttachments.push({ pathname, name: attachment.name });
       }
-      const source = await bucket.get(attachment.pathname);
-      if (!source) throw new Error(`Allegato non disponibile: ${attachment.name}`);
-      const pathname = `chat/${project.id}/${crypto.randomUUID()}_${safeAttachmentName(attachment.name)}`;
-      await bucket.put(pathname, source.body, { httpMetadata: { contentType: source.httpMetadata?.contentType || attachment.contentType || "application/octet-stream" } });
-      return { pathname, name: attachment.name };
-    }));
+    } catch (error) {
+      await Promise.all(projectAttachments.map((attachment) => bucket!.delete(attachment.pathname)));
+      await db.project.deleteMany({ where: { id: project.id, userId: user.id } });
+      throw error;
+    }
     const buildResponse = await buildApp(
       delegatedRequest(request, {
         instruction: input.message,
@@ -172,11 +176,11 @@ export async function POST(request: Request) {
     );
     const buildData = await buildResponse.json().catch(() => ({})) as { error?: string; project?: unknown };
     if (!buildResponse.ok) {
-      await Promise.all(projectAttachments.map((attachment) => bucket.delete(attachment.pathname)));
+      await Promise.all(projectAttachments.map((attachment) => bucket!.delete(attachment.pathname)));
       await db.project.deleteMany({ where: { id: project.id, userId: user.id } });
       return NextResponse.json({ ...buildData, intent }, { status: buildResponse.status });
     }
-    await Promise.all(input.attachments.map((attachment) => bucket.delete(attachment.pathname)));
+    if (bucket) await Promise.all(input.attachments.map((attachment) => bucket.delete(attachment.pathname)));
     const acknowledgement = "Ho creato la prima versione della tua applicazione. Apro il workspace con editor e anteprima live.";
     await persistConversation(user.id, conversationId, title, project.id, [
       ...history,
