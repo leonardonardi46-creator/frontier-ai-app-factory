@@ -5,33 +5,31 @@ const forbiddenImport = /^\s*import\b|\bimport\s*\(|\bexport\s+(?:\{|\*)[\s\S]*?
 export function normalizePreviewSource(code: string) {
   let source = code
     .normalize("NFKC")
-    .replace(/^\\s*```(?:tsx|typescript|jsx|javascript)?\\s*/i, "")
-    .replace(/\\s*```\\s*$/, "")
-    .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g, "")
-    .replace(/\\p{Cf}/gu, "")
-    .replace(/\\p{Zs}/gu, " ")
-    .replace(/[\\u2028\\u2029]/g, "\\n")
-    .replace(/\\r\\n?/g, "\\n")
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\p{Zs}/gu, " ")
+    .replace(/[\u2028\u2029]/g, "\n")
+    .replace(/\r\n?/g, "\n")
     .trim();
 
   // React is provided by the isolated preview runtime; normalize React-only imports.
   source = source.replace(
-    /^\\s*import\\s+React\\s*,\\s*\\{([^}]+)\\}\\s+from\\s+["']react["'];?\\s*$/gm,
+    /^\s*import\s+React\s*,\s*\{([^}]+)\}\s+from\s+["']react["'];?\s*$/gm,
     (_match, imports: string) => "const { " + imports.trim() + " } = React;",
   );
-  source = source.replace(/^\\s*import\\s+(?:React|\\*\\s+as\\s+React)\\s+from\\s+["']react["'];?\\s*$/gm, "");
+  source = source.replace(/^\s*import\s+(?:React|\*\s+as\s+React)\s+from\s+["']react["'];?\s*$/gm, "");
   source = source.replace(
-    /^\\s*import\\s+\\{([^}]+)\\}\\s+from\\s+["']react["'];?\\s*$/gm,
+    /^\s*import\s+\{([^}]+)\}\s+from\s+["']react["'];?\s*$/gm,
     (_match, imports: string) => "const { " + imports.trim() + " } = React;",
   );
 
   // Promote a single named component export to the default export expected by the renderer.
-  if (!/\\bexport\\s+default\\b/.test(source)) {
-    const namedComponent = source.match(/^export\\s+(?:function|class)\\s+([A-Za-z_$][\\w$]*)\\b/m)
-      ?? source.match(/^export\\s+(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=/m);
+  if (!/\bexport\s+default\b/.test(source)) {
+    const namedComponent = source.match(/^export\s+(?:function|class)\s+([A-Za-z_$][\w$]*)\b/m)
+      ?? source.match(/^export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/m);
     if (namedComponent?.[1]) {
-      source = source.replace(/^export\\s+(?=(?:function|class|const|let|var)\\s+)/m, "");
-      source += "\\n\\nexport default " + namedComponent[1] + ";";
+      source = source.replace(/^export\s+(?=(?:function|class|const|let|var)\s+)/m, "");
+      source += "\n\nexport default " + namedComponent[1] + ";";
     }
   }
 
