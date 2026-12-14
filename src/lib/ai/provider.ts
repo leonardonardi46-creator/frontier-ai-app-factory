@@ -42,7 +42,8 @@ function buildPrompt(input: GenerateInput) {
     .join("\n");
   return [
     "Act as a senior React product engineer and build a complete, polished, functional app from the user's request.",
-    "Return only a complete TSX module with a default-exported React component, without Markdown fences or explanation.",
+    "Return only a complete TSX module with exactly this module shape: export default function App() { ... }. Do not use export const, named exports, IIFEs, self-invoking wrappers, script tags, require(), or module.exports. Do not return compiled/transpiled JavaScript.",
+    "Do not import React or any other package: React and ReactDOM are already global in the preview runtime. Use React.useState and other hooks through the global React object.",
     "Implement a complete, usable application: every visible button, form, tab, filter, navigation item, and primary interaction must work. Include realistic sample content and meaningful state changes; never render a static mockup when the user requested a working app.",
     "Use React.useState, React.useEffect, React.useMemo, and other React hooks through the global React object; React and ReactDOM are available globally. Do not use bare hook names.",
     "Keep the app self-contained: use React, standard HTML elements, and inline styles only. Do not import packages or rely on a backend. External images, fonts, and public HTTPS APIs may be used when helpful, but gracefully handle unavailable network resources.",

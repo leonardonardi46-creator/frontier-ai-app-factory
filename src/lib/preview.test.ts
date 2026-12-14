@@ -24,6 +24,23 @@ describe("validatePreviewSource", () => {
     expect(() => validatePreviewSource(source)).not.toThrow();
   });
 
+  it("promotes a single named React component export to default", () => {
+    const source = "export function CounterApp() { return <main>OK</main>; }";
+    expect(normalizePreviewSource(source)).toContain("export default CounterApp;");
+    expect(() => validatePreviewSource(source)).not.toThrow();
+  });
+
+  it("removes the global React default import", () => {
+    const source = 'import React from "react";\\nexport default function App() { return <main>{React.version}</main>; }';
+    expect(normalizePreviewSource(source)).not.toContain("import React");
+    expect(() => validatePreviewSource(source)).not.toThrow();
+  });
+
+  it("rewrites named React hook imports to the global React object", () => {
+    const source = 'import { useState } from "react";\\nexport default function App() { const [value] = useState(0); return <main>{value}</main>; }';
+    expect(normalizePreviewSource(source)).toContain("const { useState } = React;");
+    expect(() => validatePreviewSource(source)).not.toThrow();
+  });
   it("rejects external imports", () => {
     expect(() => validatePreviewSource('import React from "react"; export default function App() { return <main />; }'))
       .toThrow(PreviewCompileError);
