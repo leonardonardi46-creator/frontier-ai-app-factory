@@ -17,6 +17,20 @@ afterEach(() => {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
   }
+  it("returns NVIDIA tool calls for connected plugin actions", async () => {
+    process.env.NVIDIA_API_KEY = "test-key";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: "", tool_calls: [{ id: "call_1", type: "function", function: { name: "frontier_github_list_repositories_conn1", arguments: "{}" } }] } }],
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await new NvidiaProvider().chatWithTools([{ role: "user", content: "Show my repositories" }], [{
+      type: "function", function: { name: "frontier_github_list_repositories_conn1", description: "List repositories", parameters: { type: "object", properties: {}, additionalProperties: false } },
+    }]);
+    expect(result.toolCalls).toHaveLength(1);
+    expect(result.toolCalls[0].function.name).toContain("list_repositories");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({ tool_choice: "auto" });
+  });
+
 });
 
 describe("NVIDIA provider", () => {

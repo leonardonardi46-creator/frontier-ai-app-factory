@@ -11,10 +11,10 @@ function actionParameters(provider:string,action:string):Record<string,unknown>{
  if(provider==="dropbox")return{type:"object",properties:{path:{type:"string",maxLength:1000}},additionalProperties:false};
  return{type:"object",properties:{},additionalProperties:false};
 }
-export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[],model?:string){
+export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[],model?:string,visionModel?:string){
  const db=getDb();
  const connections=await db.pluginConnection.findMany({where:{userId},orderBy:{updatedAt:"desc"},take:10,select:{id:true,provider:true,encryptedCredential:true,metadata:true}});
- if(!connections.length)return new NvidiaProvider().chat(messages,model);
+ if(!connections.length)return new NvidiaProvider().chat(messages,model,visionModel);
  const tools:NvidiaTool[]=[],lookup=new Map<string,{connection:ToolConnection;action:string}>();
  for(const connection of connections){
   const definition=getPluginDefinition(connection.provider);if(!definition)continue;
@@ -28,7 +28,7 @@ export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[]
  const transcript:NvidiaMessage[]=[...messages];
  const provider=new NvidiaProvider();
  for(let turn=0;turn<4;turn++){
-  const reply=await provider.chatWithTools(transcript,tools,model);
+  const reply=await provider.chatWithTools(transcript,tools,model,visionModel);
   if(!reply.toolCalls.length)return reply.content || "Non ho ricevuto una risposta testuale dal modello.";
   transcript.push({role:"assistant",content:reply.content,tool_calls:reply.toolCalls});
   for(const call of reply.toolCalls){

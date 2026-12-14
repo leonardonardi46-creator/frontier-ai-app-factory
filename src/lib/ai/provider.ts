@@ -186,13 +186,13 @@ export class NvidiaProvider implements AIProvider {
     );
   }
 
-  async chatWithTools(messages: NvidiaMessage[], tools: NvidiaTool[], model?: string) {
+  async chatWithTools(messages: NvidiaMessage[], tools: NvidiaTool[], model?: string, visionModel?: string) {
     const key = process.env.NVIDIA_API_KEY;
     if (!key) throw new AIProviderError("NVIDIA_API_KEY is not configured", 503);
     const hasImage = messages.some((message) => Array.isArray(message.content)
       && message.content.some((part) => part.type === "image_url"));
     const selectedModel = hasImage
-      ? process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
+      ? visionModel || process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
       : model || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
     const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
       method: "POST",
