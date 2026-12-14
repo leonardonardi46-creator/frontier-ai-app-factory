@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -29,20 +30,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Il vault plugin non è ancora configurato sul server." }, { status: 503 });
     }
     const input = schema.parse(await readJson(request));
-    let validated: Awaited<ReturnType<typeof validatePluginCredential>>;
+    let accountLabel: string;
+    let metadata: Prisma.InputJsonValue;
     try {
-      validated = input.provider === "openapi"
-        ? (() => { const config = parseOpenApiConfig({ name: input.customName || "", baseUrl: input.baseUrl || "", specJson: input.specJson || "" }); return { accountLabel: config.name, metadata: config }; })()
-        : await validatePluginCredential(input.provider, input.token, input.shopDomain);
+      if (input.provider === "openapi") {
+        const config = parseOpenApiConfig({ name: input.customName || "", baseUrl: input.baseUrl || "", specJson: input.specJson || "" });
+        accountLabel = config.name;
+        metadata = config as unknown as Prisma.InputJsonValue;
+      } else {
+        const validated = await validatePluginCredential(input.provider, input.token, input.shopDomain);
+        accountLabel = validated.accountLabel;
+        metadata = validated.metadata;
+      }
     } catch (error) {
       return NextResponse.json({ error: error instanceof Error ? error.message : "Token non valido." }, { status: 400 });
     }
-    const encryptedCredential = await encryptPluginCredential(input.token,user.id);
+    const encryptedCredential = await encryptPluginCredential(input.token, user.id);
     const db = getDb();
     const connection = await db.pluginConnection.upsert({
-      where: { userId_provider_accountLabel: { userId: user.id, provider: input.provider, accountLabel: validated.accountLabel } },
-      create: { userId: user.id, provider: input.provider, accountLabel: validated.accountLabel, encryptedCredential, metadata: validated.metadata },
-      update: { encryptedCredential, metadata: validated.metadata },
+      where: { userId_provider_accountLabel: { userId: user.id, provider: input.provider, accountLabel } },
+      create: { userId: user.id, provider: input.provider, accountLabel, encryptedCredential, metadata },
+      update: { encryptedCredential, metadata },
       select: { id: true, provider: true, accountLabel: true, metadata: true, createdAt: true },
     });
     await db.pluginAuditLog.create({
