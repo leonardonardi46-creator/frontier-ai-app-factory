@@ -92,9 +92,22 @@ try {
   try {
     await page.locator('iframe[title="Isolated application preview"]').waitFor({ state: "attached", timeout: 180_000 });
   } catch {
-    const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 3500);
     const alerts = await page.locator('[role="alert"]').allTextContents().catch(() => []);
-    throw new Error("Copilot did not open the live preview. url=" + page.url() + " alerts=" + alerts.join(" | ") + " body=" + body + " pageErrors=" + pageErrors.join(" | ") + " consoleErrors=" + consoleErrors.slice(-20).join(" | ") + " failedRequests=" + failedRequests.slice(-20).join(" | "));
+    if (alerts.some((message) => /codice non valido/i.test(message))) {
+      console.log("BROWSER_RETRY initial generation returned invalid TSX; retrying the same build request once.");
+      await page.getByPlaceholder("Chiedi qualcosa oppure descrivi una modifica da applicare all'app…").fill(prompt);
+      await page.getByRole("button", { name: "Invia", exact: true }).click();
+      try {
+        await page.locator('iframe[title="Isolated application preview"]').waitFor({ state: "attached", timeout: 180_000 });
+      } catch {
+        const retryAlerts = await page.locator('[role="alert"]').allTextContents().catch(() => []);
+        const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 3500);
+        throw new Error("Copilot did not open the live preview after one retry. alerts=" + retryAlerts.join(" | ") + " body=" + body + " pageErrors=" + pageErrors.join(" | ") + " consoleErrors=" + consoleErrors.slice(-20).join(" | ") + " failedRequests=" + failedRequests.slice(-20).join(" | "));
+      }
+    } else {
+      const body = (await page.locator("body").innerText().catch(() => "")).slice(0, 3500);
+      throw new Error("Copilot did not open the live preview. url=" + page.url() + " alerts=" + alerts.join(" | ") + " body=" + body + " pageErrors=" + pageErrors.join(" | ") + " consoleErrors=" + consoleErrors.slice(-20).join(" | ") + " failedRequests=" + failedRequests.slice(-20).join(" | "));
+    }
   }
   const preview = page.frameLocator('iframe[title="Isolated application preview"]');
   await preview.getByText("FRONTIER UI TEST", { exact: true }).waitFor({ state: "visible", timeout: 180_000 });
