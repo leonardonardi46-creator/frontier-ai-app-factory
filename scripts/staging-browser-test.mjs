@@ -139,8 +139,22 @@ try {
   await page.getByText("frontier-browser-proof.txt", { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
   await page.getByPlaceholder("Chiedi qualcosa oppure descrivi una modifica da applicare all'app…")
     .fill("Leggi il file allegato e rispondi riportando esattamente il codice identificativo che contiene. Non modificare il progetto.");
+  const copilotResponsePromise = page.waitForResponse((response) =>
+    response.url().includes("/api/projects/" + projectId + "/copilot") && response.request().method() === "POST",
+    { timeout: 120_000 },
+  );
   await page.getByRole("button", { name: "Invia", exact: true }).click();
-  await page.getByRole("log").getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 120_000 });
+  const copilotResponse = await copilotResponsePromise;
+  const copilotPayload = await copilotResponse.json().catch(async () => ({ raw: (await copilotResponse.text().catch(() => "")).slice(0, 1000) }));
+  console.log("BROWSER_COPILOT_ATTACHMENT status=" + copilotResponse.status() + " payload=" + JSON.stringify(copilotPayload).slice(0, 1600));
+  ensure(copilotResponse.ok(), "Copilot attachment request failed: HTTP " + copilotResponse.status() + " " + JSON.stringify(copilotPayload).slice(0, 1200));
+  try {
+    await page.getByRole("log").getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+  } catch {
+    const alerts = await page.locator('[role="alert"]').allTextContents().catch(() => []);
+    const logText = (await page.getByRole("log").innerText().catch(() => "")).slice(-2500);
+    throw new Error("Copilot returned HTTP 200 but the expected attachment answer was not rendered. alerts=" + alerts.join(" | ") + " log=" + logText);
+  }
 
   const savedHistory = await api("/api/ai/conversations", { headers: { Cookie: sessionCookie } });
   ensure(Array.isArray(savedHistory.data.conversations) && savedHistory.data.conversations.length === 1,
