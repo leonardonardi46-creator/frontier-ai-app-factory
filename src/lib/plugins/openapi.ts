@@ -29,7 +29,7 @@ function validateBaseUrl(value: string) {
   const host = url.hostname.toLowerCase();
   let decodedBasePath = url.pathname;
   try { decodedBasePath = decodeURIComponent(url.pathname); } catch { throw new Error("Percorso URL base non valido."); }
-  if (decodedBasePath.includes("\\\\") || decodedBasePath.split("/").includes("..")) throw new Error("Il percorso URL base non è consentito.");
+  if (decodedBasePath.includes("\\") || decodedBasePath.split("/").includes("..")) throw new Error("Il percorso URL base non è consentito.");
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || (url.port && url.port !== "443")) {
     throw new Error("Il connettore personalizzato richiede un URL HTTPS pubblico sulla porta standard.");
   }
@@ -42,7 +42,7 @@ function validateBaseUrl(value: string) {
 function normalizeOperation(path: string, operationId: string, summary: string, parameters: unknown[]): OpenApiOperation {
   let decodedPath = path;
   try { decodedPath = decodeURIComponent(path); } catch { throw new Error("Percorso OpenAPI non valido."); }
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes("..") || decodedPath.split("/").includes("..") || decodedPath.includes("\\\\") || path.includes("?") || path.includes("#") || path.length > 300) {
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("..") || decodedPath.split("/").includes("..") || decodedPath.includes("\\") || path.includes("?") || path.includes("#") || path.length > 300) {
     throw new Error("Il percorso OpenAPI contiene un URL o un segmento non consentito.");
   }
   const id = operationId.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/^([^a-z])/, "op_$1").slice(0, 32);
