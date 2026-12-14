@@ -116,8 +116,9 @@ export async function POST(request: Request, { params }: RouteContext) {
             : {}),
           instruction: [
             "The previous answer was rejected by the TSX compiler. Repair it now; do not repeat the rejected syntax.",
-            "Return ONLY one complete, valid TSX source file. No Markdown fences, explanations, imports, require(), dynamic imports, external packages, or named exports.",
-            "The file MUST contain exactly one default-exported React component. Use React.useState/React.useEffect if needed; React and ReactDOM are already available globally.",
+            "Return ONLY one complete, valid TSX source file. No Markdown fences, explanations, imports, require(), dynamic imports, external packages, named exports, IIFEs, or self-invoking wrappers.",
+            "The first non-whitespace characters MUST be exactly: export default function App() {",
+            "The file MUST contain exactly one default-exported React component and no code outside that component except the final export syntax. Use React.useState/React.useEffect if needed; React and ReactDOM are already available globally.",
             "Use standard HTML elements and inline styles only. Keep the requested features but simplify implementation when needed. Close every JSX tag, brace, and parenthesis.",
             "Before returning, mentally check the entire TSX file for balanced JSX tags, quotes, braces, parentheses, and valid TypeScript syntax.",
             `Original user request:\n${input.instruction}`,
