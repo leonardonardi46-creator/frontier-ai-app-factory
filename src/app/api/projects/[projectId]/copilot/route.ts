@@ -5,6 +5,7 @@ import { NvidiaProvider, AIProviderError } from "@/lib/ai/provider";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, unauthorized } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getExplicitCopilotIntent } from "@/lib/copilot-intent";
 import { POST as buildApp } from "../ai/route";
 import { POST as chatWithAI } from "../ai/chat/route";
 
@@ -32,18 +33,6 @@ const copilotSchema = z.object({
     name: z.string().trim().min(1).max(255),
   })).max(10).optional().default([]),
 });
-
-function explicitBuildIntent(message: string) {
-  const normalized = message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const patterns = [
-    /\b(create|build|generate|make|develop|implement|code|write)\b.{0,100}\b(app|application|website|web ?app|page|component|dashboard|interface|ui|project|feature)\b/,
-    /\b(edit|change|modify|fix|repair|refactor|redesign|update|add|remove)\b.{0,120}\b(app|application|website|page|component|dashboard|interface|ui|code|project|feature)\b/,
-    /\b(crea|creare|costruisci|costruire|genera|generare|realizza|realizzare|sviluppa|sviluppare|implementa|implementare|programma|programmare|scrivi|scrivere)\b.{0,100}\b(app|applicazione|sito|pagina|componente|dashboard|interfaccia|funzionalita|progetto|codice)\b/,
-    /\b(modifica|modificare|cambia|cambiare|correggi|correggere|ripara|riparare|aggiungi|aggiungere|rimuovi|rimuovere|ridisegna|ridisegnare|aggiorna|aggiornare)\b.{0,120}\b(app|applicazione|sito|pagina|componente|dashboard|interfaccia|codice|progetto|funzionalita)\b/,
-    /\b(react|html|css|javascript|typescript|tsx)\b.{0,80}\b(component|app|application|website|page|code|counter|componente|applicazione|sito|pagina|codice|contatore)\b/,
-  ];
-  return patterns.some((pattern) => pattern.test(normalized));
-}
 
 function delegatedRequest(request: Request, body: unknown) {
   const headers = new Headers(request.headers);
@@ -75,8 +64,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "NVIDIA_API_KEY is not configured" }, { status: 503 });
     }
 
-    const forcedBuild = explicitBuildIntent(input.message);
-    const classification = forcedBuild ? "build" : await new NvidiaProvider().chat([
+    const explicitIntent = getExplicitCopilotIntent(input.message);
+    const classification = explicitIntent ?? await new NvidiaProvider().chat([
       {
         role: "system",
         content: [
@@ -91,7 +80,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       ...input.history.slice(-8).map(({ role, content }) => ({ role, content })),
       { role: "user", content: input.message },
     ], input.chatModel || undefined);
-    const intent = forcedBuild || classification.trim().toLowerCase().startsWith("build") ? "build" : "chat";
+    const intent: "build" | "chat" = explicitIntent ?? (classification.trim().toLowerCase().startsWith("build") ? "build" : "chat");
 
     if (intent === "build") {
       const response = await buildApp(
