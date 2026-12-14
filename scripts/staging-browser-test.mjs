@@ -101,6 +101,16 @@ try {
   await preview.getByRole("button", { name: "Azzera", exact: true }).click();
   await preview.getByText("0", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
 
+  const followUpPrompt = "Modifica l'app esistente: aggiungi sotto al contatore un messaggio statico con il testo esatto \"FRONTIER FOLLOW-UP VERIFIED\". Mantieni il contatore, i pulsanti Incrementa e Azzera e il loro comportamento. Aggiorna il codice e l'anteprima senza creare un progetto nuovo.";
+  const composer = page.getByPlaceholder("Chiedi qualcosa oppure descrivi una modifica da applicare all'app…");
+  await composer.fill(followUpPrompt);
+  await page.getByRole("button", { name: "Invia", exact: true }).click();
+  await preview.getByText("FRONTIER FOLLOW-UP VERIFIED", { exact: true }).waitFor({ state: "visible", timeout: 180_000 });
+  await preview.getByRole("button", { name: "Incrementa", exact: true }).click();
+  await preview.getByText("1", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
+  await preview.getByRole("button", { name: "Azzera", exact: true }).click();
+  await preview.getByText("0", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
+
   ensure(pageErrors.length === 0, "Browser reported uncaught page errors: " + pageErrors.join(" | "));
   const persisted = await api("/api/projects/" + projectId, { headers: { Cookie: sessionCookie } });
   ensure(typeof persisted.data.project?.currentCode === "string" && persisted.data.project.currentCode.length > 100,
@@ -108,6 +118,8 @@ try {
   console.log("PASS browser: authenticated project editor loaded");
   console.log("PASS browser: Copilot build request populated editor and opened live preview");
   console.log("PASS browser: generated counter buttons increment and reset correctly");
+  console.log("PASS browser: follow-up Copilot edit updated the existing app and live preview");
+  console.log("PASS browser: counter behavior remained functional after the follow-up edit");
   console.log("PASS browser: generated source persisted in staging Neon");
   console.log("STAGING_BROWSER_UI_TEST=PASS");
 } finally {
