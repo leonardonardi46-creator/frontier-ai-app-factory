@@ -181,13 +181,13 @@ export async function POST(request: Request) {
       await db.project.deleteMany({ where: { id: project.id, userId: user.id } });
       return NextResponse.json({ ...buildData, intent }, { status: buildResponse.status });
     }
-    if (bucket) await Promise.all(input.attachments.map((attachment) => bucket.delete(attachment.pathname)));
     const acknowledgement = "Ho creato la prima versione della tua applicazione. Apro il workspace con editor e anteprima live.";
     await persistConversation(user.id, conversationId, title, project.id, [
       ...history,
       { role: "user", content: input.message, mode: "build", attachments: projectAttachments },
       { role: "assistant", content: acknowledgement, mode: "build" },
     ]);
+    if (bucket) await Promise.all(input.attachments.map((attachment) => bucket.delete(attachment.pathname)));
     return NextResponse.json({ intent, conversationId, projectId: project.id, message: acknowledgement });
   } catch (error) {
     if (error instanceof AIProviderError) {
