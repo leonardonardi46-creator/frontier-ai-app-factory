@@ -4,7 +4,8 @@ import { useEffect,useState,type FormEvent } from "react";
 import { ArrowLeft,CheckCircle2,Plug,Plus,RefreshCw,ShieldCheck,Trash2 } from "lucide-react";
 type Plugin={id:"github"|"dropbox"|"shopify";name:string;category:string;description:string;credentialHelp:string;actions:Array<{id:string;label:string;description:string}>};
 type Connection={id:string;provider:string;accountLabel:string;metadata:Record<string,unknown>|null;createdAt:string};
-type Activity={id:string;provider:string;action:string;outcome:string;createdAt:string};\ntype Payload={encryptionConfigured:boolean;plugins:Plugin[];connections:Connection[];activity:Activity[]};
+type Activity={id:string;provider:string;action:string;outcome:string;createdAt:string};
+type Payload={encryptionConfigured:boolean;plugins:Plugin[];connections:Connection[];activity:Activity[]};
 export default function PluginSettings(){
  const[data,setData]=useState<Payload|null>(null),[provider,setProvider]=useState<Plugin["id"]>("github"),[token,setToken]=useState(""),[shopDomain,setShopDomain]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[actionResult,setActionResult]=useState<unknown>(null);
  async function load(){const response=await fetch("/api/plugins",{cache:"no-store"});if(!response.ok)throw new Error("Impossibile caricare i plugin.");setData(await response.json() as Payload);}
