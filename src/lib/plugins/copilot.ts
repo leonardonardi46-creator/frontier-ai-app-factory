@@ -24,7 +24,7 @@ export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[]
    tools.push({type:"function",function:{name,description:`${definition.name}: ${action.description} Account: ${connection.accountLabel}. Operazione esclusivamente in lettura.`,parameters:actionParameters(connection.provider,action.id)}});
   }
  }
- if(!tools.length)return new NvidiaProvider().chat(messages,model);
+ if(!tools.length)return new NvidiaProvider().chat(messages,model,visionModel);
  const transcript:NvidiaMessage[]=[...messages];
  const provider=new NvidiaProvider();
  for(let turn=0;turn<4;turn++){
@@ -47,6 +47,5 @@ export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[]
    }
   }
  }
- const final=await provider.chat(transcript,model);
- return final;
+ return await provider.chat(transcript,model,visionModel);
 }
