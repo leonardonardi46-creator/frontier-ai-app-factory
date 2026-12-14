@@ -27,6 +27,9 @@ function validateBaseUrl(value: string) {
   if (value.length > 500 || value.includes("..")) throw new Error("URL API non valida.");
   const url = new URL(value);
   const host = url.hostname.toLowerCase();
+  let decodedBasePath = url.pathname;
+  try { decodedBasePath = decodeURIComponent(url.pathname); } catch { throw new Error("Percorso URL base non valido."); }
+  if (decodedBasePath.includes("\\\\") || decodedBasePath.split("/").includes("..")) throw new Error("Il percorso URL base non è consentito.");
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || (url.port && url.port !== "443")) {
     throw new Error("Il connettore personalizzato richiede un URL HTTPS pubblico sulla porta standard.");
   }
@@ -37,7 +40,9 @@ function validateBaseUrl(value: string) {
   return url;
 }
 function normalizeOperation(path: string, operationId: string, summary: string, parameters: unknown[]): OpenApiOperation {
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes("..") || path.includes("?") || path.includes("#") || path.length > 300) {
+  let decodedPath = path;
+  try { decodedPath = decodeURIComponent(path); } catch { throw new Error("Percorso OpenAPI non valido."); }
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("..") || decodedPath.split("/").includes("..") || decodedPath.includes("\\\\") || path.includes("?") || path.includes("#") || path.length > 300) {
     throw new Error("Il percorso OpenAPI contiene un URL o un segmento non consentito.");
   }
   const id = operationId.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/^([^a-z])/, "op_$1").slice(0, 32);
@@ -49,6 +54,7 @@ function normalizeOperation(path: string, operationId: string, summary: string, 
     const name = typeof parameter.name === "string" ? parameter.name : "";
     const location = parameter.in;
     const schema = record(parameter.schema);
+    if (schema.type !== undefined && !["string", "number", "integer", "boolean"].includes(String(schema.type))) throw new Error("Sono supportati solo parametri OpenAPI scalari.");
     const type = schema.type === "number" || schema.type === "integer" || schema.type === "boolean" ? schema.type : "string";
     if (!/^[A-Za-z][A-Za-z0-9_.-]{0,60}$/.test(name) || (location !== "path" && location !== "query")) {
       throw new Error("Sono supportati solo parametri path/query con nomi semplici.");
@@ -138,6 +144,7 @@ export async function executeOpenApiOperation(configValue: unknown, action: stri
       if (parameter.required) throw new Error("Parametro richiesto mancante: " + parameter.name);
       continue;
     }
+    if (parameter.type === "string" && typeof value !== "string") throw new Error("Parametro testuale non valido: " + parameter.name);
     if (parameter.type === "boolean" && typeof value !== "boolean") throw new Error("Parametro booleano non valido: " + parameter.name);
     if ((parameter.type === "number" || parameter.type === "integer") && (typeof value !== "number" || !Number.isFinite(value) || (parameter.type === "integer" && !Number.isInteger(value)))) {
       throw new Error("Parametro numerico non valido: " + parameter.name);

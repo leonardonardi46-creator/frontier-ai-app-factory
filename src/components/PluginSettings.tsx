@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect,useState,type FormEvent } from "react";
-import { ArrowLeft,CheckCircle2,FileJson,Plug,Plus,RefreshCw,ShieldCheck,Trash2 } from "lucide-react";
+import { ArrowLeft,CheckCircle2,Plug,Plus,RefreshCw,ShieldCheck,Trash2 } from "lucide-react";
 type Plugin={id:"github"|"dropbox"|"shopify"|"openapi";name:string;category:string;description:string;credentialHelp:string;actions:Array<{id:string;label:string;description:string}>};
 type Connection={id:string;provider:string;accountLabel:string;metadata:Record<string,unknown>|null;createdAt:string};
 type Activity={id:string;provider:string;action:string;outcome:string;createdAt:string};
