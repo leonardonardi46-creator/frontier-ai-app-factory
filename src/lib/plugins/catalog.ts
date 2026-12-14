@@ -1,0 +1,7 @@
+export const PLUGIN_CATALOG = [
+ { id:"github", name:"GitHub", category:"Sviluppo", description:"Consulta repository, issue e file.", auth:"personal_access_token", credentialHelp:"Usa un fine-grained token con Metadata: read-only e Contents: read-only.", actions:[{id:"list_repositories",label:"Elenca repository",description:"Mostra i repository accessibili."},{id:"list_issues",label:"Elenca issue",description:"Legge le issue aperte di un repository."},{id:"read_file",label:"Leggi file",description:"Legge un file testuale da un repository."}]},
+ { id:"dropbox", name:"Dropbox", category:"Archiviazione", description:"Elenca file e cartelle.", auth:"access_token", credentialHelp:"Usa un token con scope account_info.read e files.metadata.read.", actions:[{id:"list_files",label:"Elenca file",description:"Mostra file e cartelle in un percorso."}]},
+ { id:"shopify", name:"Shopify", category:"E-commerce", description:"Consulta prodotti e ordini.", auth:"admin_api_token", credentialHelp:"Usa un token Admin API con read_products e, se serve, read_orders.", actions:[{id:"list_products",label:"Elenca prodotti",description:"Legge i prodotti del negozio."},{id:"list_orders",label:"Elenca ordini",description:"Legge gli ordini recenti."}]}
+] as const;
+export type PluginProviderId = typeof PLUGIN_CATALOG[number]["id"];
+export function getPluginDefinition(provider: string) { return PLUGIN_CATALOG.find((item) => item.id === provider); }
