@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
 import { NvidiaProvider, AIProviderError } from "@/lib/ai/provider";
 import { chatWithUserPlugins } from "@/lib/plugins/copilot";
+import { loadAttachments } from "@/lib/ai/attachments";
+import { getFrontierFilesBucket } from "@/lib/r2";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -16,7 +18,10 @@ const inputSchema = z.object({
   model: z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9._/-]+$/).optional(),
   chatModel: z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9._/-]+$/).optional(),
   visionModel: z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9._/-]+$/).optional(),
+  attachments: z.array(z.object({ pathname: z.string().min(1).max(1024), name: z.string().trim().min(1).max(255), size: z.number().int().nonnegative().optional(), contentType: z.string().max(255).optional() }).strict()).max(10).optional().default([]),
 });
+
+function safeAttachmentName(name: string) { return name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-180) || "attachment"; }
 
 function delegatedRequest(request: Request, body: unknown) {
   const headers = new Headers(request.headers);
@@ -29,7 +34,7 @@ async function persistConversation(
   id: string,
   title: string,
   projectId: string | null,
-  messages: Array<{ role: "user" | "assistant"; content: string; mode: "chat" | "build" }>,
+  messages: Array<{ role: "user" | "assistant"; content: string; mode: "chat" | "build"; attachments?: Array<{ pathname: string; name: string; size?: number; contentType?: string }> }>,
 ) {
   const db = getDb();
   await db.$transaction(async (tx) => {
@@ -49,7 +54,7 @@ async function persistConversation(
     if (messages.length) {
       await tx.copilotMessage.createMany({
         data: messages.slice(-80).map((message, sequence) => ({
-          conversationId: id, sequence, role: message.role, content: message.content, mode: message.mode,
+          conversationId: id, sequence, role: message.role, content: message.content, mode: message.mode, attachments: message.attachments,
         })),
       });
     }
@@ -111,17 +116,22 @@ export async function POST(request: Request) {
     if (intent === "chat") {
       const settings = await db.user.findUnique({ where: { id: user.id }, select: { aiPreferences: true } });
       const saved = (settings?.aiPreferences as { models?: { chat?: string; vision?: string } } | null)?.models;
+      const loaded = await loadAttachments(user.id, input.attachments);
+      const userContent = [
+        { type: "text" as const, text: [input.message, loaded.context].filter(Boolean).join("\\n\\n") },
+        ...loaded.images.map((image) => ({ type: "image_url" as const, image_url: { url: `data:${image.mimeType};base64,${image.base64}` } })),
+      ];
       const answer = await chatWithUserPlugins(user.id, [
         {
           role: "system",
           content: "Sei FRONTIER Copilot, un assistente AI generale e competente. Rispondi nella lingua dell'utente, con chiarezza e precisione. Aiuta a progettare prodotti, scrivere codice, analizzare problemi e pianificare attività. Non dichiarare di aver eseguito azioni che non hai realmente eseguito.",
         },
         ...history.slice(-19).map(({ role, content }) => ({ role, content })),
-        { role: "user", content: input.message },
+        { role: "user", content: userContent },
       ], input.chatModel || saved?.chat, input.visionModel || saved?.vision);
       await persistConversation(user.id, conversationId, title, null, [
         ...history,
-        { role: "user", content: input.message, mode: "chat" },
+        { role: "user", content: input.message, mode: "chat", attachments: input.attachments },
         { role: "assistant", content: answer, mode: "chat" },
       ]);
       return NextResponse.json({ intent, conversationId, message: answer });
@@ -137,6 +147,17 @@ export async function POST(request: Request) {
       },
       select: { id: true },
     });
+    const bucket = getFrontierFilesBucket();
+    const projectAttachments = await Promise.all(input.attachments.map(async (attachment) => {
+      if (!attachment.pathname.startsWith(`chat/${user.id}/`) || attachment.pathname.includes("..")) {
+        throw new Error("Un allegato non appartiene a questo account.");
+      }
+      const source = await bucket.get(attachment.pathname);
+      if (!source) throw new Error(`Allegato non disponibile: ${attachment.name}`);
+      const pathname = `chat/${project.id}/${crypto.randomUUID()}_${safeAttachmentName(attachment.name)}`;
+      await bucket.put(pathname, source.body, { httpMetadata: { contentType: source.httpMetadata?.contentType || attachment.contentType || "application/octet-stream" } });
+      return { pathname, name: attachment.name };
+    }));
     const buildResponse = await buildApp(
       delegatedRequest(request, {
         instruction: input.message,
@@ -145,19 +166,21 @@ export async function POST(request: Request) {
         visionModel: input.visionModel,
         currentCode: "",
         history: history.slice(-19).map(({ role, content }) => ({ role, content })),
-        attachments: [],
+        attachments: projectAttachments,
       }),
       { params: Promise.resolve({ projectId: project.id }) },
     );
     const buildData = await buildResponse.json().catch(() => ({})) as { error?: string; project?: unknown };
     if (!buildResponse.ok) {
+      await Promise.all(projectAttachments.map((attachment) => bucket.delete(attachment.pathname)));
       await db.project.deleteMany({ where: { id: project.id, userId: user.id } });
       return NextResponse.json({ ...buildData, intent }, { status: buildResponse.status });
     }
+    await Promise.all(input.attachments.map((attachment) => bucket.delete(attachment.pathname)));
     const acknowledgement = "Ho creato la prima versione della tua applicazione. Apro il workspace con editor e anteprima live.";
     await persistConversation(user.id, conversationId, title, project.id, [
       ...history,
-      { role: "user", content: input.message, mode: "build" },
+      { role: "user", content: input.message, mode: "build", attachments: projectAttachments },
       { role: "assistant", content: acknowledgement, mode: "build" },
     ]);
     return NextResponse.json({ intent, conversationId, projectId: project.id, message: acknowledgement });
