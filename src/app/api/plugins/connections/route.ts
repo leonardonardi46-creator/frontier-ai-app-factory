@@ -1,0 +1,21 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getCurrentUser,isSameOrigin } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import { apiError,forbidden,readJson,unauthorized } from "@/lib/http";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { encryptPluginCredential } from "@/lib/plugins/crypto";
+import { validatePluginCredential } from "@/lib/plugins/execute";
+const schema=z.object({provider:z.enum(["github","dropbox","shopify"]),token:z.string().trim().min(10).max(8192),shopDomain:z.string().trim().max(255).optional()}).strict();
+export async function POST(request:Request){
+ if(!isSameOrigin(request))return forbidden();const user=await getCurrentUser();if(!user)return unauthorized();
+ const limited=await enforceRateLimit(request,"plugin-connect",10,600,user.id);if(limited)return limited;
+ try{
+  if(!/^[a-fA-F0-9]{64}$/.test(process.env.PLUGIN_ENCRYPTION_KEY||""))return NextResponse.json({error:"Il vault plugin non è ancora configurato sul server."},{status:503});
+  const input=schema.parse(await readJson(request)),validated=await validatePluginCredential(input.provider,input.token,input.shopDomain);
+  const encryptedCredential=await encryptPluginCredential(input.token),db=getDb();
+  const connection=await db.pluginConnection.upsert({where:{userId_provider_accountLabel:{userId:user.id,provider:input.provider,accountLabel:validated.accountLabel}},create:{userId:user.id,provider:input.provider,accountLabel:validated.accountLabel,encryptedCredential,metadata:validated.metadata},update:{encryptedCredential,metadata:validated.metadata},select:{id:true,provider:true,accountLabel:true,metadata:true,createdAt:true}});
+  await db.pluginAuditLog.create({data:{userId:user.id,provider:input.provider,action:"connect",outcome:"success",details:{connectionId:connection.id}}});
+  return NextResponse.json({connection});
+ }catch(error){return apiError(error);}
+}
