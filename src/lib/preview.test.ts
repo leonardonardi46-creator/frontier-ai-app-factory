@@ -6,6 +6,12 @@ describe("validatePreviewSource", () => {
     expect(() => validatePreviewSource("export default function App() { return <main>OK</main>; }")).not.toThrow();
   });
 
+  it("strips a complete Markdown TSX fence before validation", () => {
+    const source = "```tsx\\nexport default function App() { return <main>OK</main>; }\\n```";
+    expect(normalizePreviewSource(source)).toBe("export default function App() { return <main>OK</main>; }");
+    expect(() => validatePreviewSource(source)).not.toThrow();
+  });
+
   it("normalizes invisible Unicode separators around JavaScript keywords", () => {
     const source = "export\u200B\u00A0default function App() { return <main>OK</main>; }";
     expect(normalizePreviewSource(source)).toContain("export default");
