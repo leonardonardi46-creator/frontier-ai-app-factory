@@ -129,6 +129,19 @@ try {
   await reloadedPreview.getByRole("button", { name: "Azzera", exact: true }).click();
   await reloadedPreview.getByText("0", { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
 
+  await page.getByRole("button", { name: "Ask AI", exact: false }).click();
+  const attachmentToken = "R2-PROOF-7319";
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "frontier-browser-proof.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Codice di verifica allegato: " + attachmentToken, "utf8"),
+  });
+  await page.getByText("frontier-browser-proof.txt", { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByPlaceholder("Chiedi qualcosa oppure descrivi una modifica da applicare all'app…")
+    .fill("Leggi il file allegato e rispondi riportando esattamente il codice identificativo che contiene. Non modificare il progetto.");
+  await page.getByRole("button", { name: "Invia", exact: true }).click();
+  await page.getByRole("log").getByText(attachmentToken, { exact: false }).waitFor({ state: "visible", timeout: 120_000 });
+
   console.log("PASS browser: authenticated project editor loaded");
   console.log("PASS browser: Copilot build request populated editor and opened live preview");
   console.log("PASS browser: generated counter buttons increment and reset correctly");
@@ -136,6 +149,7 @@ try {
   console.log("PASS browser: counter behavior remained functional after the follow-up edit");
   console.log("PASS browser: generated source persisted in staging Neon");
   console.log("PASS browser: project reload restored the latest code and working preview");
+  console.log("PASS browser: file attached through the UI, uploaded to R2, and read by Copilot");
   console.log("STAGING_BROWSER_UI_TEST=PASS");
 } finally {
   if (browser) await browser.close().catch(() => undefined);
