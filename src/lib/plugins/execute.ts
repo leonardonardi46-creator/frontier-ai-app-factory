@@ -1,6 +1,6 @@
 import "server-only";
 import { decryptPluginCredential } from "@/lib/plugins/crypto";
-type Connection = { provider:string; encryptedCredential:string; metadata:unknown };
+type Connection = { userId:string; provider:string; encryptedCredential:string; metadata:unknown };
 function obj(value:unknown):Record<string,unknown>{return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};}
 async function github(token:string,url:string){
  const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},signal:AbortSignal.timeout(20000)});
@@ -9,7 +9,7 @@ async function github(token:string,url:string){
  return body;
 }
 export async function executePluginAction(connection:Connection,action:string,input:unknown){
- const token=await decryptPluginCredential(connection.encryptedCredential), args=obj(input);
+ const token=await decryptPluginCredential(connection.encryptedCredential,connection.userId), args=obj(input);
  if(connection.provider==="github"){
   if(action==="list_repositories"){
    const data=await github(token,"https://api.github.com/user/repos?sort=updated&per_page=30");

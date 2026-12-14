@@ -10,7 +10,7 @@ const schema=z.object({connectionId:z.string().min(1).max(64),action:z.string().
 export async function POST(request:Request){
  if(!isSameOrigin(request))return forbidden();const user=await getCurrentUser();if(!user)return unauthorized();
  const limited=await enforceRateLimit(request,"plugin-action",30,600,user.id);if(limited)return limited;
- try{const input=schema.parse(await readJson(request)),db=getDb(),connection=await db.pluginConnection.findFirst({where:{id:input.connectionId,userId:user.id},select:{id:true,provider:true,encryptedCredential:true,metadata:true}});
+ try{const input=schema.parse(await readJson(request)),db=getDb(),connection=await db.pluginConnection.findFirst({where:{id:input.connectionId,userId:user.id},select:{id:true,userId:true,provider:true,encryptedCredential:true,metadata:true}});
  if(!connection)return NextResponse.json({error:"Connessione non trovata."},{status:404});
  const definition=getPluginDefinition(connection.provider);if(!definition||!definition.actions.some((a)=>a.id===input.action))return NextResponse.json({error:"Azione non autorizzata per questo connettore."},{status:400});
  const result=await executePluginAction(connection,input.action,input.input);

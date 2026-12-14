@@ -4,7 +4,7 @@ import { NvidiaProvider, type NvidiaMessage, type NvidiaTool } from "@/lib/ai/pr
 import { executePluginAction } from "@/lib/plugins/execute";
 import { getPluginDefinition } from "@/lib/plugins/catalog";
 
-type ToolConnection = { id:string; provider:string; encryptedCredential:string; metadata:unknown };
+type ToolConnection = { id:string; userId:string; provider:string; accountLabel:string; encryptedCredential:string; metadata:unknown };
 function actionParameters(provider:string,action:string):Record<string,unknown>{
  if(provider==="github"&&(action==="list_issues"))return{type:"object",properties:{owner:{type:"string",maxLength:100},repo:{type:"string",maxLength:100}},required:["owner","repo"],additionalProperties:false};
  if(provider==="github"&&action==="read_file")return{type:"object",properties:{owner:{type:"string",maxLength:100},repo:{type:"string",maxLength:100},path:{type:"string",maxLength:500}},required:["owner","repo","path"],additionalProperties:false};
@@ -13,7 +13,7 @@ function actionParameters(provider:string,action:string):Record<string,unknown>{
 }
 export async function chatWithUserPlugins(userId:string,messages:NvidiaMessage[],model?:string,visionModel?:string){
  const db=getDb();
- const connections=await db.pluginConnection.findMany({where:{userId},orderBy:{updatedAt:"desc"},take:10,select:{id:true,provider:true,accountLabel:true,encryptedCredential:true,metadata:true}});
+ const connections=await db.pluginConnection.findMany({where:{userId},orderBy:{updatedAt:"desc"},take:10,select:{id:true,userId:true,provider:true,accountLabel:true,encryptedCredential:true,metadata:true}});
  if(!connections.length)return new NvidiaProvider().chat(messages,model,visionModel);
  const tools:NvidiaTool[]=[],lookup=new Map<string,{connection:ToolConnection;action:string}>();
  for(const connection of connections){

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     } catch (error) {
       return NextResponse.json({ error: error instanceof Error ? error.message : "Token non valido." }, { status: 400 });
     }
-    const encryptedCredential = await encryptPluginCredential(input.token);
+    const encryptedCredential = await encryptPluginCredential(input.token,user.id);
     const db = getDb();
     const connection = await db.pluginConnection.upsert({
       where: { userId_provider_accountLabel: { userId: user.id, provider: input.provider, accountLabel: validated.accountLabel } },
