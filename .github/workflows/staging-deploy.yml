@@ -22,6 +22,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: 923cabc42f705be26073f682a476e7d1
       DATABASE_URL: ${{ secrets.DATABASE_URL_STAGING }}
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      PLUGIN_ENCRYPTION_KEY: ${{ secrets.PLUGIN_ENCRYPTION_KEY }}
     steps:
       - name: Validate required secrets
         shell: bash
@@ -52,6 +53,10 @@ jobs:
       - name: Configure NVIDIA key on staging Worker
         shell: bash
         run: printf '%s' "$NVIDIA_API_KEY" | npx wrangler secret put NVIDIA_API_KEY --config wrangler.staging.jsonc
+      - name: Configure plugin credential vault key on staging Worker
+        if: env.PLUGIN_ENCRYPTION_KEY != ''
+        shell: bash
+        run: printf '%s' "$PLUGIN_ENCRYPTION_KEY" | npx wrangler secret put PLUGIN_ENCRYPTION_KEY --config wrangler.staging.jsonc
       - name: Verify staging Worker
         shell: bash
         run: |
