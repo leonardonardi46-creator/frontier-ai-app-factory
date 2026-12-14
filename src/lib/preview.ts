@@ -14,7 +14,7 @@ export function normalizePreviewSource(code: string) {
 
   // Models sometimes wrap otherwise valid source in a Markdown TSX/JSX fence.
   // Strip only a single fence that encloses the complete response.
-  const fencedSource = source.match(/^\x60\x60\x60(?:tsx?|jsx?|typescript|javascript)?[ \\t]*\\n([\\s\\S]*?)\\n\x60\x60\x60[ \\t]*$/i);
+  const fencedSource = source.match(/^\x60\x60\x60(?:tsx?|jsx?|typescript|javascript)?[ \t]*\n([\s\S]*?)\n\x60\x60\x60[ \t]*$/i);
   if (fencedSource?.[1]) source = fencedSource[1].trim();
 
   // React is provided by the isolated preview runtime; normalize React-only imports.

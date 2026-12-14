@@ -7,7 +7,7 @@ describe("validatePreviewSource", () => {
   });
 
   it("strips a complete Markdown TSX fence before validation", () => {
-    const source = "```tsx\\nexport default function App() { return <main>OK</main>; }\\n```";
+    const source = "```tsx\nexport default function App() { return <main>OK</main>; }\n```";
     expect(normalizePreviewSource(source)).toBe("export default function App() { return <main>OK</main>; }");
     expect(() => validatePreviewSource(source)).not.toThrow();
   });
