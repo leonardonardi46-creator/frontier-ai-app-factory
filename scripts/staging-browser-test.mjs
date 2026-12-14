@@ -84,7 +84,23 @@ try {
   ensure(await page.getByRole("button", { name: /Build App|AI Chat/ }).count() === 0,
     "The Copilot home still exposes separate Build App and AI Chat mode buttons");
   const projectsBeforeHomeChat = await api("/api/projects", { headers: { Cookie: sessionCookie } });
-  const homeChatPrompt = "Spiegami in modo semplice la differenza tra un database relazionale e uno a documenti.";
+  const attachmentName = "frontier-home-attachment.txt";
+  const attachmentContent = "FRONTIER_ATTACHMENT_SENTINEL_2026";
+  const uploadResponsePromise = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/ai/attachments" && response.request().method() === "POST",
+    { timeout: 60_000 },
+  );
+  await page.locator('input[type="file"]').setInputFiles({
+    name: attachmentName,
+    mimeType: "text/plain",
+    buffer: Buffer.from(attachmentContent),
+  });
+  const uploadResponse = await uploadResponsePromise;
+  const uploadPayload = await uploadResponse.json().catch(() => ({}));
+  ensure(uploadResponse.ok() && typeof uploadPayload.pathname === "string" && uploadPayload.pathname.startsWith("chat/" + userId + "/"),
+    "Standalone Copilot attachment was not stored in the user's R2 namespace");
+  await page.getByText(attachmentName, { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  const homeChatPrompt = "Analizza il file allegato e dimmi in una frase cosa contiene. Non creare o modificare progetti.";
   await homeComposer.fill(homeChatPrompt);
   const homeCopilotResponsePromise = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/ai/copilot" && response.request().method() === "POST",
@@ -97,13 +113,16 @@ try {
     "The unified home composer did not route a normal question to standalone chat: HTTP " + homeCopilotResponse.status() + " " + JSON.stringify(homeCopilotPayload).slice(0, 1000));
   const homeHistory = await api("/api/ai/conversations", { headers: { Cookie: sessionCookie } });
   const homeConversation = homeHistory.data.conversations?.find((item) => item.id === homeCopilotPayload.conversationId);
-  ensure(homeConversation?.messages.some((message) => message.mode === "chat" && message.content.includes(homeChatPrompt)),
-    "The initial home chat turn was not persisted as a standalone conversation");
+  const savedHomeUserMessage = homeConversation?.messages.find((message) => message.mode === "chat" && message.content.includes(homeChatPrompt));
+  ensure(Boolean(savedHomeUserMessage), "The initial home chat turn was not persisted as a standalone conversation");
+  ensure(Array.isArray(savedHomeUserMessage.attachments) && savedHomeUserMessage.attachments.some((attachment) => attachment.pathname === uploadPayload.pathname),
+    "Standalone Copilot did not persist the R2 attachment reference with the conversation");
   const projectsAfterHomeChat = await api("/api/projects", { headers: { Cookie: sessionCookie } });
   ensure(projectsAfterHomeChat.data.projects?.length === projectsBeforeHomeChat.data.projects?.length,
     "A normal chat question unexpectedly created a project");
   await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.getByText(homeChatPrompt, { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByText(attachmentName, { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
   ensure(new URL(page.url()).searchParams.get("conversation") === homeCopilotPayload.conversationId,
     "Standalone chat conversation was not restored after page reload");
   console.log("PASS browser: unified home composer routed a normal question to standalone chat without creating a project");
