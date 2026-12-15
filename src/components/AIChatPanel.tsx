@@ -357,7 +357,7 @@ export function AIChatPanel({
     const nextChatMessages = target === "chat" ? [...chatMessages.filter((message) => message.id !== "chat-welcome"), userMessage] : chatMessages.filter((message) => message.id !== "chat-welcome");
     updateMessages(target, () => target === "build" ? nextBuildMessages : nextChatMessages);
     const activeId = conversationIdRef.current || createMessageId(); conversationIdRef.current = activeId; setConversationId(activeId);
-    await persistConversation(nextBuildMessages, nextChatMessages, activeId);
+    await persistConversation(nextBuildMessages, nextChatMessages, activeId).catch(() => undefined);
     setInputs((previous) => ({ ...previous, [target]: "" }));
     setPendingFiles((previous) => ({ ...previous, [target]: [] }));
     setBusy(true);
