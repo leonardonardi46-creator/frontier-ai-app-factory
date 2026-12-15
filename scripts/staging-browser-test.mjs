@@ -255,6 +255,11 @@ try {
     "Project-scoped Copilot conversation was not persisted as one thread");
   console.log("BROWSER_PROJECT_CONVERSATION modes=" + JSON.stringify([...savedModes]) +
     " messages=" + JSON.stringify((savedConversation?.messages || []).map(({ role, mode }) => ({ role, mode }))));
+  const conversationWriteDiagnostics = await Promise.all(conversationWrites.map(async (response) => ({
+    status: response.status(),
+    body: (await response.text().catch(() => "")).slice(0, 1000),
+  })));
+  console.log("BROWSER_CONVERSATION_WRITES " + JSON.stringify(conversationWriteDiagnostics));
   ensure(savedModes.has("build") && savedModes.has("chat"),
     "Build and chat turns were not preserved in the same conversation");
   ensure(savedConversation.messages.some((message) => message.content.includes(attachmentToken)),
