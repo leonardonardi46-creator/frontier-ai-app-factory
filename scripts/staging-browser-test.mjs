@@ -237,11 +237,24 @@ try {
     throw new Error("Copilot returned HTTP 200 but the expected attachment answer was not rendered. alerts=" + alerts.join(" | ") + " log=" + logText);
   }
 
-  const savedHistory = await api("/api/ai/conversations?projectId=" + encodeURIComponent(projectId), { headers: { Cookie: sessionCookie } });
-  ensure(Array.isArray(savedHistory.data.conversations) && savedHistory.data.conversations.length === 1,
+  let savedConversation;
+  let savedModes = new Set();
+  let savedHistory;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    savedHistory = await api("/api/ai/conversations?projectId=" + encodeURIComponent(projectId) + "&probe=" + attempt, {
+      headers: { Cookie: sessionCookie, "Cache-Control": "no-cache" },
+    });
+    if (Array.isArray(savedHistory.data.conversations) && savedHistory.data.conversations.length === 1) {
+      savedConversation = savedHistory.data.conversations[0];
+      savedModes = new Set(savedConversation.messages.map((message) => message.mode));
+      if (savedModes.has("build") && savedModes.has("chat")) break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  ensure(Array.isArray(savedHistory?.data.conversations) && savedHistory.data.conversations.length === 1,
     "Project-scoped Copilot conversation was not persisted as one thread");
-  const savedConversation = savedHistory.data.conversations[0];
-  const savedModes = new Set(savedConversation.messages.map((message) => message.mode));
+  console.log("BROWSER_PROJECT_CONVERSATION modes=" + JSON.stringify([...savedModes]) +
+    " messages=" + JSON.stringify((savedConversation?.messages || []).map(({ role, mode }) => ({ role, mode }))));
   ensure(savedModes.has("build") && savedModes.has("chat"),
     "Build and chat turns were not preserved in the same conversation");
   ensure(savedConversation.messages.some((message) => message.content.includes(attachmentToken)),
