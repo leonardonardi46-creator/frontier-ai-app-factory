@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { aiChatSchema } from "@/lib/schemas";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { chatWithUserPlugins } from "@/lib/plugins/copilot";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
@@ -57,7 +58,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         ],
       },
     ];
-    const message = await new NvidiaProvider().chat(messages, input.model || savedModels?.chat, input.visionModel || savedModels?.vision);
+    const message = await chatWithUserPlugins(user.id, messages, input.model || savedModels?.chat, input.visionModel || savedModels?.vision);
     return NextResponse.json({ message });
   } catch (error) {
     if (error instanceof AIProviderError) {
