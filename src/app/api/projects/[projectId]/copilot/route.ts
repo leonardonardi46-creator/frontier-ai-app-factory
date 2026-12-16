@@ -5,6 +5,7 @@ import { NvidiaProvider, AIProviderError } from "@/lib/ai/provider";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, unauthorized } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getExplicitCopilotIntent } from "@/lib/copilot-intent";
 import { POST as buildApp } from "../ai/route";
 import { POST as chatWithAI } from "../ai/chat/route";
 
@@ -63,7 +64,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "NVIDIA_API_KEY is not configured" }, { status: 503 });
     }
 
-    const classification = await new NvidiaProvider().chat([
+    const explicitIntent = getExplicitCopilotIntent(input.message);
+    const classification = explicitIntent ?? await new NvidiaProvider().chat([
       {
         role: "system",
         content: [
@@ -78,7 +80,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       ...input.history.slice(-8).map(({ role, content }) => ({ role, content })),
       { role: "user", content: input.message },
     ], input.chatModel || undefined);
-    const intent = classification.trim().toLowerCase().startsWith("build") ? "build" : "chat";
+    const intent: "build" | "chat" = explicitIntent ?? (classification.trim().toLowerCase().startsWith("build") ? "build" : "chat");
 
     if (intent === "build") {
       const response = await buildApp(

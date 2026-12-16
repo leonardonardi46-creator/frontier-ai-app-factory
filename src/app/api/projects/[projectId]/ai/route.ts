@@ -5,12 +5,25 @@ import { AIProviderError, createAIProvider, isOllamaAvailable } from "@/lib/ai/p
 import { getDb } from "@/lib/db";
 import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
-import { validatePreviewSource, PreviewCompileError } from "@/lib/preview";
+import { normalizePreviewSource, validatePreviewSource, PreviewCompileError } from "@/lib/preview";
 import { generateSchema } from "@/lib/schemas";
 import { PROJECT_STARTER_CODE } from "@/lib/project-template";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
+
+function previewSourceDiagnostics(source: string) {
+  const exportIndex = source.toLowerCase().indexOf("export");
+  const start = exportIndex >= 0 ? Math.max(0, exportIndex - 8) : 0;
+  return {
+    length: source.length,
+    exportTokenFound: exportIndex >= 0,
+    defaultExportPatternFound: /\bexport\s+default\b/.test(source),
+    sampleCodePoints: Array.from(source.slice(start, start + 64)).map((character) =>
+      "U+" + (character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0"),
+    ),
+  };
+}
 
 export async function POST(request: Request, { params }: RouteContext) {
   if (!isSameOrigin(request)) return forbidden();
@@ -73,7 +86,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       visionModel: input.visionModel || savedModels?.vision || undefined,
     };
     const provider = createAIProvider(providerName);
-    let code = await provider.generate(generationInput);
+    let code = normalizePreviewSource(await provider.generate(generationInput));
     if (code.length > 500_000) {
       return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
     }
@@ -87,18 +100,25 @@ export async function POST(request: Request, { params }: RouteContext) {
         break;
       } catch (error) {
         if (!(error instanceof PreviewCompileError)) throw error;
+        console.warn("[frontier-ai-generation] preview validation diagnostic", {
+          projectId,
+          attempt,
+          diagnostic: error.message.slice(0, 300),
+          source: previewSourceDiagnostics(code),
+        });
         validationError = error;
         if (attempt === maxRepairAttempts) break;
 
-        code = await provider.generate({
+        code = normalizePreviewSource(await provider.generate({
           ...generationInput,
           ...(providerName === "nvidia"
             ? { model: "nvidia/nemotron-3.5-lightning-30b-a3b" }
             : {}),
           instruction: [
             "The previous answer was rejected by the TSX compiler. Repair it now; do not repeat the rejected syntax.",
-            "Return ONLY one complete, valid TSX source file. No Markdown fences, explanations, imports, require(), dynamic imports, external packages, or named exports.",
-            "The file MUST contain exactly one default-exported React component. Use React.useState/React.useEffect if needed; React and ReactDOM are already available globally.",
+            "Return ONLY one complete, valid TSX source file. No Markdown fences, explanations, imports, require(), dynamic imports, external packages, named exports, IIFEs, or self-invoking wrappers.",
+            "The first non-whitespace characters MUST be exactly: export default function App() {",
+            "The file MUST contain exactly one default-exported React component and no code outside that component except the final export syntax. Use React.useState/React.useEffect if needed; React and ReactDOM are already available globally.",
             "Use standard HTML elements and inline styles only. Keep the requested features but simplify implementation when needed. Close every JSX tag, brace, and parenthesis.",
             "Before returning, mentally check the entire TSX file for balanced JSX tags, quotes, braces, parentheses, and valid TypeScript syntax.",
             `Original user request:\n${input.instruction}`,
@@ -107,7 +127,7 @@ export async function POST(request: Request, { params }: RouteContext) {
           ].join("\n\n"),
           currentCode: code,
           history: [],
-        });
+        }));
         if (code.length > 500_000) {
           return NextResponse.json({ error: "Generated source exceeds the 500 KB project limit" }, { status: 502 });
         }

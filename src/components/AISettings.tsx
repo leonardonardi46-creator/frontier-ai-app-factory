@@ -132,7 +132,7 @@ export default function AISettings() {
   return (
     <main className="frontier-app-shell min-h-screen bg-black px-4 py-8 text-[#d7e8ff] sm:px-6">
       <div className="mx-auto max-w-3xl">
-        <div className="flex items-center justify-between gap-3"><Link href="/" className="text-xs font-medium text-[#38e8ff] underline">← Torna a FRONTIER</Link><Link href="/copilot" className="text-xs font-medium text-[#38e8ff] underline">Apri Copilot →</Link></div>
+        <div className="flex items-center justify-between gap-3"><Link href="/" className="text-xs font-medium text-[#38e8ff] underline">← Torna a FRONTIER</Link><div className="flex items-center gap-3"><Link href="/settings/plugins" className="text-xs font-medium text-[#38e8ff] underline">Plugin e connessioni</Link><Link href="/copilot" className="text-xs font-medium text-[#38e8ff] underline">Apri Copilot →</Link></div></div>
         <header className="mt-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#91a5c2]">Impostazioni app</p>
           <h1 className="frontier-3d-type mt-2 text-2xl font-semibold">AI e modelli</h1>
