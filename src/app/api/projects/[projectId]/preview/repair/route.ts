@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { saveCodeWithCheckpoint } from "@/lib/db-operations";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { PreviewCompileError, validatePreviewSource } from "@/lib/preview";
+import { normalizePreviewSource, PreviewCompileError, validatePreviewSource } from "@/lib/preview";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 const repairSchema = z.object({
@@ -35,7 +35,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     const provider = new NvidiaProvider();
-    let repaired = await provider.generate({
+    let repaired = normalizePreviewSource(await provider.generate({
       instruction: [
         "Repair the existing React application so it compiles and runs in FRONTIER's isolated browser preview.",
         "Return ONLY one complete TSX file with exactly one default-exported React component. No Markdown, explanation, imports, require, dynamic imports, or external packages.",
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       requirements: [],
       history: [],
       model: "nvidia/nemotron-3.5-lightning-30b-a3b",
-    });
+    }));
 
     let validationError: PreviewCompileError | null = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -61,7 +61,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         if (!(error instanceof PreviewCompileError)) throw error;
         validationError = error;
         if (attempt === 1) break;
-        repaired = await provider.generate({
+        repaired = normalizePreviewSource(await provider.generate({
           instruction: [
             "The previous repair still failed TSX validation. Fix the exact syntax problem and return only the full corrected TSX source.",
             "No imports, no Markdown, one default-exported React component. Use React.useState for hooks.",
@@ -71,7 +71,7 @@ export async function POST(request: Request, { params }: RouteContext) {
           requirements: [],
           history: [],
           model: "nvidia/nemotron-3.5-lightning-30b-a3b",
-        });
+        }));
       }
     }
 

@@ -18,11 +18,18 @@ export interface AIProvider {
 }
 
 export type NvidiaMessage = {
-  role: "system" | "user" | "assistant";
+  role: "system" | "user" | "assistant" | "tool";
   content: string | Array<
     | { type: "text"; text: string }
     | { type: "image_url"; image_url: { url: string } }
   >;
+  name?: string;
+  tool_call_id?: string;
+  tool_calls?: Array<{ id: string; type: "function"; function: { name: string; arguments: string } }>;
+};
+export type NvidiaTool = {
+  type: "function";
+  function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
 export class AIProviderError extends Error {
@@ -42,7 +49,8 @@ function buildPrompt(input: GenerateInput) {
     .join("\n");
   return [
     "Act as a senior React product engineer and build a complete, polished, functional app from the user's request.",
-    "Return only a complete TSX module with a default-exported React component, without Markdown fences or explanation.",
+    "Return only a complete TSX module with exactly this module shape: export default function App() { ... }. Do not use export const, named exports, IIFEs, self-invoking wrappers, script tags, require(), or module.exports. Do not return compiled/transpiled JavaScript.",
+    "Do not import React or any other package: React and ReactDOM are already global in the preview runtime. Use React.useState and other hooks through the global React object.",
     "Implement a complete, usable application: every visible button, form, tab, filter, navigation item, and primary interaction must work. Include realistic sample content and meaningful state changes; never render a static mockup when the user requested a working app.",
     "Use React.useState, React.useEffect, React.useMemo, and other React hooks through the global React object; React and ReactDOM are available globally. Do not use bare hook names.",
     "Keep the app self-contained: use React, standard HTML elements, and inline styles only. Do not import packages or rely on a backend. External images, fonts, and public HTTPS APIs may be used when helpful, but gracefully handle unavailable network resources.",
@@ -176,6 +184,35 @@ export class NvidiaProvider implements AIProvider {
       4096,
       0.5,
     );
+  }
+
+  async chatWithTools(messages: NvidiaMessage[], tools: NvidiaTool[], model?: string, visionModel?: string) {
+    const key = process.env.NVIDIA_API_KEY;
+    if (!key) throw new AIProviderError("NVIDIA_API_KEY is not configured", 503);
+    const hasImage = messages.some((message) => Array.isArray(message.content)
+      && message.content.some((part) => part.type === "image_url"));
+    const selectedModel = hasImage
+      ? visionModel || process.env.NVIDIA_VISION_MODEL || "moonshotai/kimi-k3.1-pro"
+      : model || process.env.NVIDIA_CHAT_MODEL || process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
+    const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: selectedModel,
+        messages,
+        tools,
+        tool_choice: "auto",
+        max_tokens: 4096,
+        temperature: 0.3,
+        ...(selectedModel.startsWith("nvidia/nemotron-3.5") ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+      }),
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (!response.ok) throw new AIProviderError(`NVIDIA request failed (${response.status})`);
+    const data: unknown = await response.json();
+    const message = (data as { choices?: Array<{ message?: { content?: string | null; tool_calls?: NvidiaMessage["tool_calls"] } }> }).choices?.[0]?.message;
+    if (!message) throw new AIProviderError("NVIDIA returned an empty response");
+    return { content: typeof message.content === "string" ? message.content : "", toolCalls: message.tool_calls ?? [] };
   }
 
   async generateImage(prompt: string, model?: string) {
