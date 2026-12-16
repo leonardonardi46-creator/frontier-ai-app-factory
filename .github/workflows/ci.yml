@@ -83,7 +83,7 @@ jobs:
 
   deploy:
     needs: verify
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: false # Production deployment intentionally disabled; re-enable only with explicit approval
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
