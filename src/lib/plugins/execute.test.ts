@@ -110,7 +110,7 @@ describe("plugin action execution", () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(executePluginAction(connection("github"), "delete_repository", {})).rejects.toThrow(/Azione non supportata/);
+    await expect(executePluginAction(connection("github"), "delete_repository", { owner: "acme", repo: "app" })).rejects.toThrow(/Azione non supportata/);
     await expect(executePluginAction(connection("shopify", { shopDomain: "attacker.example" }), "list_products", {})).rejects.toThrow(/Dominio Shopify non valido/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
