@@ -85,9 +85,27 @@ try {
   await page.goto(origin + "/settings/plugins", { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.getByRole("heading", { name: "Plugin e connessioni" }).waitFor({ state: "visible", timeout: 30_000 });
   await page.getByText("Vault cifrato attivo", { exact: false }).waitFor({ state: "visible", timeout: 15_000 });
-  for (const name of ["GitHub", "Dropbox", "Shopify"]) {
+  for (const name of ["GitHub", "Dropbox", "Shopify", "API personalizzata"]) {
     await page.getByText(name, { exact: true }).first().waitFor({ state: "visible", timeout: 15_000 });
   }
+
+  await page.getByRole("button", { name: /API personalizzata/ }).click();
+  await page.getByLabel("Nome servizio").fill("FRONTIER UI plugin smoke");
+  await page.getByLabel("URL base HTTPS").fill("https://api.example.com/v1");
+  await page.getByLabel("Specifica OpenAPI 3 in JSON").fill(JSON.stringify({
+    openapi: "3.0.3",
+    info: { title: "FRONTIER UI plugin smoke", version: "1.0.0" },
+    paths: { "/health": { get: { operationId: "healthCheck", summary: "Health check" } } },
+  }));
+  await page.getByLabel("Bearer API token").fill("frontier-ui-plugin-smoke-token");
+  await page.getByRole("button", { name: "Salva connessione" }).click();
+  await page.getByRole("status").getByText("Servizio collegato.", { exact: false }).waitFor({ state: "visible", timeout: 30_000 });
+  await page.getByText("FRONTIER UI plugin smoke", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Scollega servizio" }).click();
+  await page.getByText("Nessun servizio collegato.", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  console.log("PASS browser: custom OpenAPI connector created and disconnected through plugin settings UI");
+
   await page.goto(origin + "/copilot", { waitUntil: "domcontentloaded", timeout: 60_000 });
   const homeComposer = page.getByPlaceholder("Scrivi un messaggio… chiedi qualcosa o descrivi l’app che vuoi realizzare.");
   await homeComposer.waitFor({ state: "visible", timeout: 30_000 });
