@@ -35,7 +35,7 @@ Users can access only their own projects; the `ADMIN` role can access all projec
 | `PATCH` | `/api/projects/:projectId/code` | `{ "code": "...", "label"?: "..." }` | Atomically updates current code and creates a checkpoint. |
 | `POST` | `/api/checkpoints/:checkpointId/restore` | — | Restores a checkpoint and creates a new restore checkpoint. |
 | `GET` | `/api/ai/providers` | — | Returns provider identifiers and availability booleans, never secrets. Ollama availability checks the local server; cloud providers report whether their server-side key is configured. |
-| `POST` | `/api/projects/:projectId/ai` | `{ "instruction": "...", "provider"?: "ollama" \| "openai" \| "anthropic" \| "nvidia", "currentCode"?: "...", "history"?: [...], "attachments"?: [...] }` | Calls the selected provider with the supplied editor source, prior chat, and private attachments, compiles the returned TSX, and creates a checkpoint only after a successful compile. One repair attempt is made for compile errors; an unrepairable result returns `422`. Unavailable/unconfigured provider returns `503`. |
+| `POST` | `/api/projects/:projectId/ai` | `{ "instruction": "...", "provider"?: "ollama" \| "openai" \| "anthropic" \| "nvidia", "currentCode"?: "...", "history"?: [...], "attachments"?: [...] }` | Calls the selected provider with the supplied editor source, prior chat, and private attachments, compiles the returned TSX, and creates a checkpoint only after a successful compile. Up to two repair attempts are made for compile errors; an unrepairable result returns `422`. Unavailable/unconfigured provider returns `503`. |
 | `POST` | `/api/projects/:projectId/ai/chat` | `{ "messages": [{ "role": "user" \| "assistant", "content": "..." }], "attachments"?: [...] }` | Calls NVIDIA general chat without modifying project code. The latest message must be from the user; private attachments are checked against project access before reading. |
 | `POST` | `/api/projects/:projectId/ai/image` | `{ "prompt": "..." }` | Generates a JPEG with the configured NVIDIA NIM image model and returns it as a data URL. Requires the NVIDIA key and access to the selected image model. |
 | `POST` | `/api/projects/:projectId/ai/files` | JSON `{ "operation": "init", "pathname": "chat/:projectId/...", "contentType": "...", "size": n }`; raw body with `?operation=single&pathname=...&size=n` for files up to 64 MiB; raw body with `?operation=part&pathname=...&uploadId=...&partNumber=n&size=...` for multipart parts; JSON `{ "operation": "complete", "pathname": "...", "uploadId": "...", "parts": [...] }` or `{ "operation": "abort", ... }` | Authenticates project ownership and stores private attachments in Cloudflare R2 using the `FRONTIER_FILES` binding. Multipart uploads use 64 MiB parts; application upload cap is 600 GiB. |
@@ -45,6 +45,27 @@ Users can access only their own projects; the `ADMIN` role can access all projec
 The AI call returns code as content; review it before exporting. Cloud provider credentials remain server-side. NVIDIA uses the NVIDIA NIM chat-completions API with `NVIDIA_API_KEY`; text, vision, and image models are configurable with `NVIDIA_MODEL`, `NVIDIA_CHAT_MODEL`, `NVIDIA_VISION_MODEL`, and `NVIDIA_IMAGE_MODEL`. Ollama uses `OLLAMA_BASE_URL` and `OLLAMA_MODEL` and does not require an API key. The editor automatically builds the isolated preview after a successful app generation.
 
 Chat attachments are stored in the private Cloudflare R2 bucket through the Worker's `FRONTIER_FILES` binding; the bucket is not exposed through a public URL. Upload and delete routes verify the session and project ownership. Multipart uploads are used above 64 MiB, with 64 MiB parts and a 600 GiB application cap. Text/code, PDFs, and JPEG/PNG/WebP are parsed or sent to the model; images over 4 MiB each or 8 MiB total, and unsupported formats, are stored but not interpreted.
+
+## Unified Copilot and conversation history
+
+| Method | Path | Request | Result |
+| --- | --- | --- | --- |
+| `POST` | `/api/ai/copilot` | `{ "message": "...", "conversationId"?: "UUID", "model"?: "...", "chatModel"?: "...", "visionModel"?: "...", "attachments"?: [...] }` | Routes a single composer request to standalone chat or app building. Explicit Italian/English intent patterns are used first; ambiguous requests are classified by NVIDIA. Chat replies persist without creating a project. Build requests create a project, invoke the validated builder, link the conversation to the project, and return `projectId` for opening the editor/preview workspace. A failed build removes the newly created project and copied attachments. |
+| `GET` | `/api/ai/conversations` | Optional `?projectId=...` | Lists the authenticated user's standalone conversations or conversations belonging to the selected owned project, including message mode and attachment metadata. |
+| `PUT` | `/api/ai/conversations` | `{ "id": "UUID", "title": "...", "projectId"?: "...", "messages": [...] }` | Saves/replaces up to 80 messages transactionally. Each message supports `mode: "chat" | "build"` and attachment metadata. Conversation ownership and project ownership are checked. |
+
+## Plugins and connected services
+
+All plugin routes require an authenticated session. Mutating requests also require same-origin checks.
+
+| Method | Path | Request | Result |
+| --- | --- | --- | --- |
+| `GET` | `/api/plugins` | — | Returns the connector catalog, the current user's connection metadata, recent audit activity, and whether the server-side encryption key is configured. Credential ciphertext and plaintext tokens are never returned. |
+| `POST` | `/api/plugins/connections` | `{ "provider": "github" | "dropbox" | "shopify" | "openapi", "token": "...", "shopDomain"?: "...", "customName"?: "...", "baseUrl"?: "https://...", "specJson"?: "..." }` | Validates the provider token or custom OpenAPI configuration, encrypts the credential with `PLUGIN_ENCRYPTION_KEY`, and stores a user-scoped connection. Rate limited. OpenAPI definitions accept OpenAPI 3.0/3.1 JSON and expose only 1–8 GET operations. |
+| `DELETE` | `/api/plugins/connections/:connectionId` | — | Disconnects only a connection owned by the current user, records the audit event, and deletes the stored encrypted credential. |
+| `POST` | `/api/plugins/actions` | `{ "connectionId": "...", "action": "...", "input": {} }` | Executes only an action registered for that user's connection, rate limited, and records success/error in the audit log. |
+
+Built-in actions are read-only: GitHub `list_repositories`, `list_issues`, `read_file`; Dropbox `list_files`; Shopify `list_products`, `list_orders`. Custom OpenAPI connectors accept public HTTPS base URLs and execute only configured GET operations; redirects are rejected, requests time out, and response bodies are size-limited. They are not a universal browser agent and do not support arbitrary site automation or write operations. Use least-privilege tokens. `PLUGIN_ENCRYPTION_KEY` must be a 64-character hexadecimal string representing 32 random bytes and must remain stable to decrypt existing connections. Back it up securely; rotating it without re-encrypting stored credentials will make existing connections unusable.
 
 ## Exports
 
