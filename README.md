@@ -49,19 +49,17 @@ npm run db:deploy
 
 Always confirm the target database before running migrations. Production schema migrations are tracked in Prisma's `_prisma_migrations` table.
 
-## Production deployment
+## Existing production environment (unchanged)
 
 - Application: https://frontier-ai-app-factory.n8k7btm4s6.workers.dev
 - Worker: `frontier-ai-app-factory`
 - GitHub repository: `leonardonardi46-creator/frontier-ai-app-factory`
 - Production branch: `main`
-- Build: `npm run cf:build`
-- Deploy: `npx wrangler deploy`
-- CI requires the GitHub Actions repository secret `CLOUDFLARE_API_TOKEN`.
 - `workers.dev` is enabled; Worker preview URLs are disabled.
 - No custom domain or DNS cutover is configured.
+- The production Worker, Hyperdrive, R2 bucket, database, and secrets are outside the scope of the current staging work. Do not run deployment or migration commands against production as part of this project.
 
-Production deployment is intentionally disabled in `.github/workflows/ci.yml` (`deploy.if: false`). Do not enable it or run `npx wrangler deploy` against the production configuration without explicit release approval. The active development/release candidate is isolated on `feat/staging-deploy-pipeline` and is deployed only to the staging Worker and staging Neon/R2 resources. Staging URL: https://frontier-ai-app-factory-staging.n8k7btm4s6.workers.dev. Staging deploys require a successful CI run and then execute authenticated API and real Chromium browser tests. A successful staging run is not a production release.
+Production deployment is intentionally disabled in `.github/workflows/ci.yml` (`deploy.if: false`). Do not enable it or run `npx wrangler deploy` against the production configuration without explicit release approval. The active development/release candidate is isolated on `feat/staging-deploy-pipeline` and is deployed only to Worker `frontier-ai-app-factory-staging`, Hyperdrive `72e8d502f49b4d29a96d1f104a8b77fc`, Neon branch `staging`, and R2 bucket `frontier-ai-app-factory-staging-files`. Staging URL: https://frontier-ai-app-factory-staging.n8k7btm4s6.workers.dev. Staging deploys require a successful CI run and then execute authenticated API and real Chromium browser tests. A successful staging run is not a production release.
 
 ## Cloudflare Worker bindings
 
