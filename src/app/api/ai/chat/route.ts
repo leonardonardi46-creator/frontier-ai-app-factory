@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, isSameOrigin } from "@/lib/auth";
-import { AIProviderError, NvidiaProvider, type NvidiaMessage } from "@/lib/ai/provider";
+import { AIProviderError, type NvidiaMessage } from "@/lib/ai/provider";
+import { chatWithUserPlugins } from "@/lib/plugins/copilot";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { aiChatSchema } from "@/lib/schemas";
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
       { role: "system", content: "Sei FRONTIER Copilot, un assistente AI generale e competente. Rispondi nella lingua dell'utente, con chiarezza e precisione. Aiuta a progettare prodotti, scrivere codice, analizzare problemi e pianificare attività. Non dichiarare di aver eseguito azioni che non hai realmente eseguito." },
       ...input.messages,
     ];
-    const message = await new NvidiaProvider().chat(messages, input.model || models?.chat, input.visionModel || models?.vision);
+    const message = await chatWithUserPlugins(user.id, messages, input.model || models?.chat);
     return NextResponse.json({ message });
   } catch (error) {
     if (error instanceof AIProviderError) return NextResponse.json({ error: error.message }, { status: error.status });
