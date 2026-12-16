@@ -104,7 +104,9 @@ The app extracts text from text/code files and PDFs, and can send JPEG, PNG, or 
 - Email/password authentication, bcrypt password hashes, hashed opaque sessions, secure cookies, expiry, same-origin checks, and USER/ADMIN authorization
 - Project and requirement CRUD with per-owner access checks
 - Monaco TypeScript/TSX editor, persisted code, version checkpoints, and checkpoint restore
+- Unified Copilot composer with automatic chat/build routing, standalone conversations, and project-linked chat history
 - NVIDIA NIM app building, general AI chat, image generation, and per-user model preferences
+- Encrypted, user-scoped plugin connections for GitHub, Dropbox, Shopify, and custom OpenAPI 3 read-only APIs, with audit history
 - Optional Ollama, OpenAI, and Anthropic provider adapters
 - Private R2 attachments with streamed and multipart uploads
 - Browser-side preview compilation with esbuild-wasm, rendered in a sandboxed iframe with restrictive Content Security Policy
@@ -134,4 +136,7 @@ Local integration tests validate the Worker runtime and bindings in the CI envir
 - Keep NVIDIA and any optional provider keys in Cloudflare Worker Secrets.
 - The preview supports self-contained TSX and React imports only; arbitrary external package imports are rejected.
 - GitHub publishing asks the user for a personal access token for that request only; it is not stored by the application.
+- Plugin credentials are encrypted server-side with `PLUGIN_ENCRYPTION_KEY`, scoped to the owning user, and never returned by API responses. The key must be 32 random bytes encoded as 64 hexadecimal characters.
+- Built-in plugin actions are read-only: GitHub repository/issue/file reads, Dropbox file listing, and Shopify product/order reads. Custom OpenAPI connections accept only HTTPS public hosts and up to eight GET operations; arbitrary URLs, HTTP methods, package execution, and write actions are not supported.
+- Plugin action attempts are recorded in a per-user audit log. Disconnecting a connection removes its stored credential. Use least-privilege provider tokens and disconnect credentials that are no longer needed.
 - The `workers.dev` URL is public. Registration/login are protected by authentication controls and rate limits; do not put secrets in URLs or client-side code.
