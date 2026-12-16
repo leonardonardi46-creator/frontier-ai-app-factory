@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, hasRole, isSameOrigin } from "@/lib/auth";
 import { loadAttachments } from "@/lib/ai/attachments";
-import { AIProviderError, NvidiaProvider, type NvidiaMessage } from "@/lib/ai/provider";
+import { AIProviderError, type NvidiaMessage } from "@/lib/ai/provider";
 import { getDb } from "@/lib/db";
 import { apiError, forbidden, readJson, unauthorized } from "@/lib/http";
 import { aiChatSchema } from "@/lib/schemas";
