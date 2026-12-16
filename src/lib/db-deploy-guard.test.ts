@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const script = fileURLToPath(new URL("../../scripts/safe-db-deploy.mjs", import.meta.url));
 
-function run(env) {
+function run(env: NodeJS.ProcessEnv) {
   return spawnSync(process.execPath, [script], {
     encoding: "utf8",
     env: { ...process.env, DATABASE_URL: "postgresql://frontier:fake@ep-wandering-fire-pooler.example.neon.tech/frontier", ...env },
