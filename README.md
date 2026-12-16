@@ -41,13 +41,13 @@ npm test
 npm run cf:build
 ```
 
-Apply Prisma migrations to the database selected by `DATABASE_URL` with:
+Apply Prisma migrations only after verifying that `DATABASE_URL` points to the intended non-production database:
 
 ```bash
-npm run db:deploy
+ALLOW_DATABASE_MIGRATIONS=1 npm run db:deploy
 ```
 
-Always confirm the target database before running migrations. Production schema migrations are tracked in Prisma's `_prisma_migrations` table.
+The migration command fails closed unless the explicit opt-in is set, and rejects pooled Neon URLs. The automated staging workflow sets the opt-in only after verifying the exact staging Neon hostname. Vercel or other preview builds do not receive the opt-in, so they cannot apply database migrations. Never set the opt-in in production build environments. Production schema migrations are tracked in Prisma's `_prisma_migrations` table.
 
 ## Existing production environment (unchanged)
 
