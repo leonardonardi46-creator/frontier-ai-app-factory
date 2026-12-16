@@ -61,7 +61,7 @@ Always confirm the target database before running migrations. Production schema 
 - `workers.dev` is enabled; Worker preview URLs are disabled.
 - No custom domain or DNS cutover is configured.
 
-A successful CI verification is not by itself proof of a production release. The deploy job must complete, and the resulting active Cloudflare deployment and production smoke checks must be verified.
+Production deployment is intentionally disabled in `.github/workflows/ci.yml` (`deploy.if: false`). Do not enable it or run `npx wrangler deploy` against the production configuration without explicit release approval. The active development/release candidate is isolated on `feat/staging-deploy-pipeline` and is deployed only to the staging Worker and staging Neon/R2 resources. Staging URL: https://frontier-ai-app-factory-staging.n8k7btm4s6.workers.dev. Staging deploys require a successful CI run and then execute authenticated API and real Chromium browser tests. A successful staging run is not a production release.
 
 ## Cloudflare Worker bindings
 
@@ -87,6 +87,8 @@ The Prisma PostgreSQL schema contains:
 - `CopilotConversation`
 - `CopilotMessage`
 - `RateLimitBucket`
+- `PluginConnection` (encrypted, per-user connector credentials and metadata)
+- `PluginAuditLog` (per-user connector action history)
 
 Prisma migrations are stored in `prisma/migrations`. The production Neon database has the initial schema, AI preferences, Copilot conversations, and rate-limit bucket migrations recorded as successfully applied.
 
@@ -124,8 +126,8 @@ The CI workflow runs:
 3. Lint, TypeScript checks, unit tests, and dependency audit.
 4. Next.js and Cloudflare Workers builds.
 5. A local `workerd` integration suite covering PostgreSQL/Hyperdrive, authentication, authorization, CRUD, R2 uploads, checkpoints, preview, ZIP export, and login/logout.
-6. A production deploy to Cloudflare Workers when the required GitHub Actions secret is available.
-7. Production smoke tests run after deployment: a malformed registration request must reach the PostgreSQL-backed rate limiter through Hyperdrive and return the expected validation response; the provider endpoint must report NVIDIA as the default provider with its server-side key configured. These checks do not perform a paid NVIDIA inference request.
+6. A separate staging workflow deploys only the staging Worker after a push to `feat/staging-deploy-pipeline`; it applies staging-only Neon migrations and then runs authenticated API smoke tests plus a real Chromium browser suite. The browser suite verifies standalone chat, project build, editor population, live preview interactions, follow-up edits, persistence/reload, R2 attachments, and custom OpenAPI connection/disconnection.
+7. Production deployment remains explicitly disabled (`if: false`) and requires a separate release decision; staging validation does not deploy to production.
 
 Local integration tests validate the Worker runtime and bindings in the CI environment; they do not independently prove the production Neon or R2 resources are healthy. Production checks must be reported separately.
 
@@ -136,7 +138,7 @@ Local integration tests validate the Worker runtime and bindings in the CI envir
 - Keep NVIDIA and any optional provider keys in Cloudflare Worker Secrets.
 - The preview supports self-contained TSX and React imports only; arbitrary external package imports are rejected.
 - GitHub publishing asks the user for a personal access token for that request only; it is not stored by the application.
-- Plugin credentials are encrypted server-side with `PLUGIN_ENCRYPTION_KEY`, scoped to the owning user, and never returned by API responses. The key must be 32 random bytes encoded as 64 hexadecimal characters.
+- Plugin credentials are encrypted server-side with the Cloudflare Worker secret `PLUGIN_ENCRYPTION_KEY`, scoped to the owning user, and never returned by API responses. The key must be 32 random bytes encoded as 64 hexadecimal characters; keep it stable and backed up securely. The staging workflow can refresh this Worker secret when the optional GitHub Actions environment secret of the same name is configured.
 - Built-in plugin actions are read-only: GitHub repository/issue/file reads, Dropbox file listing, and Shopify product/order reads. Custom OpenAPI connections accept only HTTPS public hosts and up to eight GET operations; arbitrary URLs, HTTP methods, package execution, and write actions are not supported.
 - Plugin action attempts are recorded in a per-user audit log. Disconnecting a connection removes its stored credential. Use least-privilege provider tokens and disconnect credentials that are no longer needed.
 - The `workers.dev` URL is public. Registration/login are protected by authentication controls and rate limits; do not put secrets in URLs or client-side code.
